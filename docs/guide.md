@@ -21,7 +21,7 @@ Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as th
 | 1. Build the hub | Pi 5, cooler, case, microSD, power supply, Ethernet cable | Yes |
 | 2. Voice at the hub | ReSpeaker Lite USB (ordered), aux cable, USB-A to USB-C data cable, your speaker | Software part now; hardware when the ReSpeaker arrives |
 | 3. Set up the frame | BLOOMIN8 frame (bought) | When the frame arrives |
-| 4. Light control | AtomS3 Lite (ordered), spare USB-C charger | Remote test now; the rest when the AtomS3 arrives |
+| 4. Light control | AtomS3 Lite (ordered), spare USB-C charger; M5Stack Unit IR (U002) only if the remote's codes can't be found online | Remote test now; the rest when the AtomS3 arrives |
 | 5. Free-form voice | Nothing new | After step 2 |
 | 6. Satellite | ReSpeaker Lite with XIAO, case, supply, aux cable | Later; not bought |
 
