@@ -1,13 +1,36 @@
 # pfrog
 Penguin Frog: Home automation hub
 
-A color e-ink picture frame (BLOOMIN8 13.3") that pulls its pictures over home Wi-Fi from a Raspberry Pi 5 running Home Assistant, which also handles local voice commands like "what's the weather" or "what time is it".
+A Raspberry Pi 5 running Home Assistant that:
 
-## Contents
+- answers local voice commands like "what's the weather" or "what time is it", through a ReSpeaker Lite mic and your own speaker
+- serves pictures to a battery-powered BLOOMIN8 13.3" color e-ink frame, which wakes on a schedule and pulls them over Wi-Fi
+- switches remote-controlled lights through an ESPHome IR blaster
 
-- [docs/design.md](docs/design.md): full design (components, how it works, hardware, software, build steps, open questions)
-- [docs/design-summary.md](docs/design-summary.md): one-page summary of decisions, dropped options and build order
-- [parts/parts-list.csv](parts/parts-list.csv): current parts list with prices, sources and notes
-- [parts/archive/parts-list-inky-diy-v1.csv](parts/archive/parts-list-inky-diy-v1.csv): earlier parts list for the dropped Pimoroni Inky DIY build
+Everything runs on the home network, with no cloud service.
+
+## Start here
+
+- **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages
+- [Design](docs/design.md): components, decisions, how it works, options dropped and open questions
+- [Parts list](parts/parts-list.csv): parts, what was paid, sources and notes
+
+## Layout
+
+```
+docs/
+  guide.md            main build guide
+  design.md           design and decisions
+  steps/
+    1-hub.md          Home Assistant OS on the Pi 5
+    2-voice.md        voice at the hub
+    3-frame.md        BLOOMIN8 frame
+    4-lights.md       IR light control
+    5-whisper.md      free-form voice
+    6-satellite.md    second-room satellite (later)
+parts/
+  parts-list.csv      current parts list (a copy of the Claude Sheet)
+  archive/            earlier parts list for the dropped Inky Impression build
+```
 
 Migrated from the "E Ink Display" Claude project on 2026-12-07.

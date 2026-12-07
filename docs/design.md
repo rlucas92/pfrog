@@ -1,101 +1,120 @@
 # E-ink frame and voice hub: design
 
-Nov 28, 2026 · @RJ
+Last updated 7 Dec 2026. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](../parts/parts-list.csv).
 
-A headless Raspberry Pi 5 hub takes voice and browser commands, and a battery-powered Bloomin8 e-ink frame collects its pictures from the hub over home Wi-Fi.
+A Raspberry Pi 5 hub runs Home Assistant. It answers voice commands spoken at the hub, controls the lights by infrared, and holds the picture for a battery-powered BLOOMIN8 e-ink frame. The frame wakes on a schedule and fetches that picture over home Wi-Fi. Everything stays on the home network, with no cloud service.
 
 ## At a glance
 
-_(System overview diagram not exported.)_
-
-Your devices send commands to the hub, and the frame wakes on a schedule to ask the hub for its picture.
+```mermaid
+flowchart LR
+    subgraph Hub["Hub: Raspberry Pi 5, Home Assistant OS"]
+        HA["Home Assistant"]
+        Voice["Voice: Speech-to-Phrase, Whisper, Piper"]
+        Pull["BLOOMIN8 Pull integration"]
+        ESPH["ESPHome"]
+    end
+    Mic["ReSpeaker Lite USB<br/>mic array"] -- USB --> Hub
+    Mic -- "3.5 mm aux" --> Spk["Powered speaker"]
+    Phone["Phone, tablet or computer"] -- "browser / HA app" --> HA
+    Frame["BLOOMIN8 13.3&quot; frame<br/>battery, sleeps"] -- "wakes on schedule,<br/>asks for picture (Wi-Fi)" --> Pull
+    ESPH -- Wi-Fi --> IR["AtomS3 Lite<br/>IR blaster"]
+    IR -. infrared .-> Lights["Lights"]
+    Sat["Later: ReSpeaker Lite + XIAO<br/>satellite, second room"] -. Wi-Fi .-> Voice
+```
 
 ## Components
 
-The system has three parts: a hub that is always on, a frame that sleeps, and whatever screen you use to control them.
+| Component | Role | Hardware | Software | Status |
+| --- | --- | --- | --- | --- |
+| Hub | Runs the smart home, recognises speech, holds the frame's picture and schedule | Raspberry Pi 5 (8 GB), Active Cooler, case, 64 GB high-endurance microSD, official 27 W supply | Home Assistant OS | Bought |
+| Hub audio | Hears commands and plays spoken replies | ReSpeaker Lite USB 2-mic array (no XIAO), plugged into the Pi; your powered speaker on its 3.5 mm jack | Assist Satellite app on the hub | ReSpeaker ordered; need aux cable and USB-A to USB-C data cable |
+| Frame | Shows the picture; wakes, fetches, sleeps | BLOOMIN8 E-Ink Canvas 13.3" (1st Gen), 1200 x 1600 six-color e-ink, 10,000 mAh battery, 2.4 GHz Wi-Fi | Stock firmware in scheduled pull mode | Bought |
+| Lights | Turns the remote-controlled lights on and off | M5Stack AtomS3 Lite (C124), ESP32-S3 with a built-in IR LED, on USB power near the lights | ESPHome | Ordered |
+| Control | Pick pictures, change settings | Any phone, tablet or computer | Browser or the Home Assistant app | Ready |
+| Satellite (later) | Voice in a second room | ReSpeaker Lite with XIAO ESP32S3, case, 5 V 2 A supply, aux cable to a speaker | ESPHome | Not bought |
 
-| Component | Role | Hardware | Software |
-| --- | --- | --- | --- |
-| Hub | Runs the smart-home software, listens for voice commands, and holds the current picture and settings for the frame | Raspberry Pi 5 (8 GB), headless, on Wi-Fi, with a USB speakerphone | Home Assistant with its voice assistant and local speech engines |
-| Frame | Shows the picture. Wakes on a schedule, asks the hub what to show, then sleeps | BLOOMIN8 E-Ink Canvas 13.3" (1st Gen), battery powered | Bloomin8's stock firmware in scheduled pull mode |
-| Control screens | Where you pick pictures and change settings | Any phone, tablet or computer on the home network | A web browser or the Home Assistant app |
+## Decisions
+
+- **Frame:** BLOOMIN8 13.3" keeps its stock firmware and uses scheduled pull: it wakes, asks the hub for a picture, downloads it, and sleeps until the next wake time the hub gives it.
+- **Hub:** Raspberry Pi 5 (8 GB), headless, on Wi-Fi after first-time setup over Ethernet. The 8 GB model leaves room to run Speech-to-Phrase and Whisper side by side.
+- **Hub audio:** a ReSpeaker Lite **USB version** plugged into the Pi, with the existing powered speaker on its 3.5 mm jack by aux cable. Because the board drives the speaker, its echo cancellation can hear the replies. Not Bluetooth: Home Assistant OS doesn't support Bluetooth audio. The USB version ships with USB firmware and needs no soldering.
+- **Speech:** Speech-to-Phrase first, because it answers known commands in a fraction of a second. Whisper comes later as a fallback for free-form speech, through a community gateway or a second wake word. Piper speaks the replies.
+- **Lights:** the AtomS3 Lite sends the lights' IR codes. It runs ESPHome, so Home Assistant sees it natively. It only sends codes (it can't learn them), and its LED reaches about 2 m when aimed straight at the lights' receiver.
+- **Satellite (later):** a ReSpeaker Lite **with the XIAO ESP32S3**. The XIAO adds the Wi-Fi and runs ESPHome, so the board can work away from the Pi. The USB version can't do this on its own. Either way, the board needs the I2S firmware for this role.
+- **Communication:** local Wi-Fi only. The frame starts every exchange, because it's asleep most of the time and the hub can't reach it.
 
 ## How it works
 
-The frame always starts the conversation, because it is asleep most of the time and the hub cannot reach it. Everything stays on the home network, with no cloud service involved.
-
 ### Changing the picture
 
-1. You pick a picture in the browser or app, or say a voice command at the hub.
-2. The hub records it as the current picture. Nothing reaches the frame yet.
-3. At its next scheduled wake-up, the frame joins Wi-Fi and asks the hub what to show.
-4. The hub replies with the picture and the time of the next wake-up, so the polling interval is set from the hub.
-5. The frame downloads the picture, refreshes the display (about 20 seconds), and goes back to sleep.
+```mermaid
+sequenceDiagram
+    participant You
+    participant Hub as Hub (Home Assistant)
+    participant Frame as BLOOMIN8 frame
+    You->>Hub: Pick a picture or album (browser, app or voice)
+    Note over Hub: Stores it as the next picture.<br/>Nothing reaches the frame yet.
+    Frame->>Hub: Scheduled wake: "what should I show?"
+    Hub-->>Frame: Picture URL + next wake time
+    Frame->>Hub: Downloads the JPEG
+    Note over Frame: Refreshes the display (~20 s), then sleeps
+```
 
 ### Speaking a command
 
-1. The speakerphone on the hub hears the wake word.
-2. Speech-to-Phrase tries to match the command against the phrases it knows, which takes a fraction of a second.
-3. If nothing matches, the same recording goes to Whisper, which handles free-form speech but takes a few seconds.
-4. Home Assistant carries out the command and answers through the speaker.
-
-## Hardware
-
-The frame is bought; everything for the hub is still to buy. Prices and sources are in the [parts list](../parts/parts-list.csv), which totals about $703.
-
-| Device | Part | Why |
-| --- | --- | --- |
-| Frame | [BLOOMIN8 E-Ink Canvas 13.3" (1st Gen)](https://www.bloomin8.com/product/einkcanvas133) | One finished unit: 1200 × 1600 six-color e-ink, 10,000 mAh battery, 2.4 GHz Wi-Fi, 19.5 mm deep |
-| Hub | Raspberry Pi 5, 8 GB | Enough memory to run both speech engines side by side |
-| Hub | Official 27 W power supply, Active Cooler and case | The hub runs all the time |
-| Hub | microSD card, 64 GB, high endurance | Storage for Home Assistant |
-| Hub | USB speakerphone (Anker PowerConf S330 or similar) | Microphone and speaker for voice |
-| Hub | Ethernet cable | First-time setup only; the hub runs on Wi-Fi afterward |
+```mermaid
+flowchart LR
+    A["Wake word heard<br/>by ReSpeaker Lite"] --> B{"Speech-to-Phrase:<br/>known phrase?"}
+    B -- yes, ~0.15 s --> D["Home Assistant<br/>runs the command"]
+    B -- "no match (later)" --> C["Whisper<br/>free-form, a few seconds"]
+    C --> D
+    D --> E["Piper speaks the reply<br/>through the speaker"]
+```
 
 ## Software
 
-Almost all the software runs on the hub; the frame keeps its stock firmware and needs no code of its own.
-
 | Where | Software | What it does |
 | --- | --- | --- |
-| Hub | [Home Assistant OS](https://www.home-assistant.io/installation/raspberrypi) | The standard all-in-one install. Provides the web interface, the phone app connection and device integrations |
-| Hub | [Assist Satellite app](https://github.com/OHF-Voice/linux-voice-assistant) | Turns the hub's speakerphone into the voice assistant's microphone and speaker |
-| Hub | [Speech-to-Phrase](https://github.com/OHF-Voice/speech-to-phrase) | First-pass speech recognition for known commands, including your own sentences with fixed lists such as album names |
-| Hub | [Whisper](https://www.home-assistant.io/docs/assist/voice_remote_local_assistant/) | Fallback speech recognition for free-form commands such as reminders |
-| Hub | [Speech fallback gateway](https://github.com/seb5594/Home-Assistant-Assist-AI-Router-App/pull/17) (community) | Sends each command to Speech-to-Phrase first and to Whisper only when nothing matches |
-| Hub | [Piper](https://www.home-assistant.io/docs/assist/voice_remote_local_assistant/) | Generates the spoken replies |
-| Hub | [BLOOMIN8 Pull integration](https://github.com/fwmone/bloomin8_pull) (community) | Answers the frame's check-ins with the current picture and the next wake time, and reports the frame's battery |
-| Frame | [Bloomin8 stock firmware](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component) | Scheduled pull: wake, ask the hub, display, sleep |
+| Hub | [Home Assistant OS](https://www.home-assistant.io/installation/raspberrypi/) | The standard all-in-one install: web interface, phone app connection, integrations |
+| Hub | [Assist Satellite app](https://github.com/OHF-Voice/linux-voice-assistant/wiki) (Linux Voice Assistant) | Turns the ReSpeaker Lite and speaker into the hub's own voice satellite. Experimental; its repository is added by hand |
+| Hub | [Speech-to-Phrase](https://github.com/OHF-Voice/speech-to-phrase) | Fast recognition of known commands, built from your device names and custom sentences |
+| Hub | [Piper](https://www.home-assistant.io/voice_control/voice_remote_local_assistant/) | Generates spoken replies |
+| Hub | [Whisper](https://www.home-assistant.io/voice_control/voice_remote_local_assistant/) (later) | Free-form speech recognition |
+| Hub | [Speech fallback gateway](https://github.com/seb5594/Home-Assistant-Assist-AI-Router-App/pull/17) (community, later) | Sends each command to Speech-to-Phrase first, and to Whisper only when nothing matches |
+| Hub | [BLOOMIN8 Pull integration](https://github.com/fwmone/bloomin8_pull) (community, via HACS) | Answers the frame's check-ins with the current picture and next wake time; reports battery |
+| Hub | [ESPHome Device Builder](https://esphome.io/) | Builds and updates firmware for the AtomS3 Lite and, later, the satellite |
+| Frame | BLOOMIN8 stock firmware | Scheduled pull: wake, ask the hub, display, sleep |
+| Lights | ESPHome on the AtomS3 Lite | Sends IR codes when Home Assistant asks |
 
-## Build steps
+## Options considered and dropped
 
-Software work can start now in a virtual machine and move to the Pi 5 when it arrives.
-
-1. Set up Home Assistant OS in a virtual machine on your computer.
-2. Define how the hub stores the current picture and the frame's wake schedule.
-3. Install the BLOOMIN8 Pull integration, then point the frame at the hub once the frame arrives.
-4. Add Speech-to-Phrase and Piper, write your custom voice sentences, and test them by typing commands.
-5. When the Pi 5 arrives, install Home Assistant OS over Ethernet, restore the backup from the virtual machine, then switch the hub to Wi-Fi.
-6. Plug in the speakerphone, set up the Assist Satellite app and wake word, and test voice in the room.
-7. Add Whisper and the fallback gateway.
-8. Later, add smart lights and other devices as Home Assistant integrations.
+- **USB speakerphone (Anker PowerConf S330) on the hub:** replaced by the ReSpeaker Lite USB plus the speaker you already own. It stays on the parts list as an alternative.
+- **Bluetooth speaker's own mic as the hub mic:** Home Assistant OS doesn't support Bluetooth audio, and Bluetooth range doesn't reach other floors.
+- **Building the frame from a Pimoroni Inky Impression 13.3"** with a Pi Zero 2 W and a Witty Pi power board (thickness, and a known display and power-board conflict). Its parts list is archived in `parts/archive/`.
+- **Mounting the Pi 5 behind the display:** needed a shadow-box frame about 35 to 40 mm deep.
+- **Bigme F13:** closed software, no known custom firmware.
+- **Home Assistant in a virtual machine first:** skipped now that the Pi is in hand.
+- **Broadlink RM4 Mini IR blaster:** a fallback if the AtomS3 Lite's range is too short or the remote can't be decoded. It can learn codes from the real remote.
 
 ## Open questions
 
-None of these block the first build.
-
-- [ ] Sync button: parked for now. It is unconfirmed whether the frame's button triggers an immediate check-in.
-- [ ] Picture source: decide where the hub gets photos from, such as a local folder or Google Photos albums.
-- [ ] Picture format: confirm the size and file type the frame expects from the hub.
-- [ ] Memory: confirm both speech engines run comfortably together on the 8 GB Pi 5.
-- [ ] Fallback gateway: it is community software, so confirm it works with the current Home Assistant release. The alternative is two wake words, one per speech engine.
+- [ ] **Remote type:** confirm the lights' remote is IR, not 433 MHz radio (phone camera test, step 4).
+- [ ] **IR codes:** find the remote's NEC codes, or add an IR receiver to capture them.
+- [ ] **Picture source:** a local folder on the hub, or albums synced from Google Photos or Immich.
+- [ ] **Picture preparation:** how to resize to 1200 x 1600 and boost color for the Spectra 6 panel.
+- [ ] **Sync button:** unconfirmed whether the frame's button triggers an immediate check-in.
+- [ ] **"What time is it":** confirm Speech-to-Phrase recognises it; add a custom sentence if not.
+- [ ] **Whisper speed:** how long Whisper takes to answer on the Pi 5, and which model size to use.
+- [ ] **Fallback gateway:** community software; confirm it works with the current Home Assistant release. The alternative is two wake words, one per speech engine.
 
 ## References
 
+- [Build guide](guide.md)
 - [Parts list](../parts/parts-list.csv)
-- [BLOOMIN8 E-Ink Canvas 13.3" 1st Gen product page](https://www.bloomin8.com/product/einkcanvas133)
-- [BLOOMIN8 Home Assistant integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component)
-- [BLOOMIN8 Pull integration](https://github.com/fwmone/bloomin8_pull)
-- [Home Assistant on Raspberry Pi: install guide](https://www.home-assistant.io/installation/raspberrypi)
-- [Home Assistant: fully local voice assistant](https://www.home-assistant.io/docs/assist/voice_remote_local_assistant/)
+- [Raspberry Pi 5 product brief](https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf)
+- [BLOOMIN8 E-Ink Canvas 13.3" product page](https://www.bloomin8.com/product/einkcanvas133)
+- [ReSpeaker Lite getting started (Seeed wiki)](https://wiki.seeedstudio.com/reSpeaker_usb_v3/)
+- [M5Stack AtomS3 Lite docs](https://docs.m5stack.com/en/core/AtomS3-Lite)
+- [Home Assistant: fully local voice assistant](https://www.home-assistant.io/voice_control/voice_remote_local_assistant/)
 - [Speech-to-Phrase announcement and limits](https://www.home-assistant.io/blog/2025/02/13/voice-chapter-9-speech-to-phrase/)
