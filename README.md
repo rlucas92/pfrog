@@ -13,7 +13,7 @@ Everything runs on the home network, with no cloud service.
 
 - **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages
 - [Design](docs/design.md): components, decisions, how it works, options dropped and open questions
-- [Parts list](parts/parts-list.csv): parts, what was paid, sources and notes
+- [Parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (Claude Sheet): parts, what was paid, sources and notes. Edit it there
 
 ## Layout
 
@@ -28,9 +28,8 @@ docs/
     4-lights.md       IR light control
     5-whisper.md      free-form voice
     6-satellite.md    second-room satellite (later)
-parts/
-  parts-list.csv      current parts list (a copy of the Claude Sheet)
-  archive/            earlier parts list for the dropped Inky Impression build
+archive/
+  parts-list-inky-diy-v1.csv  earlier parts list for the dropped Inky Impression build
 ```
 
 Migrated from the "E Ink Display" Claude project on 2026-12-07.

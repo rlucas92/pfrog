@@ -1,6 +1,6 @@
 # E-ink frame and voice hub: design
 
-Last updated 7 Dec 2026. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](../parts/parts-list.csv).
+Last updated 7 Dec 2026. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (a Claude Sheet).
 
 A Raspberry Pi 5 hub runs Home Assistant. It answers voice commands spoken at the hub, controls the lights by infrared, and holds the picture for a battery-powered BLOOMIN8 e-ink frame. The frame wakes on a schedule and fetches that picture over home Wi-Fi. Everything stays on the home network, with no cloud service.
 
@@ -91,7 +91,7 @@ flowchart LR
 
 - **USB speakerphone (Anker PowerConf S330) on the hub:** replaced by the ReSpeaker Lite USB plus the speaker you already own. It stays on the parts list as an alternative.
 - **Bluetooth speaker's own mic as the hub mic:** Home Assistant OS doesn't support Bluetooth audio, and Bluetooth range doesn't reach other floors.
-- **Building the frame from a Pimoroni Inky Impression 13.3"** with a Pi Zero 2 W and a Witty Pi power board (thickness, and a known display and power-board conflict). Its parts list is archived in `parts/archive/`.
+- **Building the frame from a Pimoroni Inky Impression 13.3"** with a Pi Zero 2 W and a Witty Pi power board (thickness, and a known display and power-board conflict). Its parts list is archived in [`archive/`](../archive/parts-list-inky-diy-v1.csv).
 - **Mounting the Pi 5 behind the display:** needed a shadow-box frame about 35 to 40 mm deep.
 - **Bigme F13:** closed software, no known custom firmware.
 - **Home Assistant in a virtual machine first:** skipped now that the Pi is in hand.
@@ -111,7 +111,7 @@ flowchart LR
 ## References
 
 - [Build guide](guide.md)
-- [Parts list](../parts/parts-list.csv)
+- [Parts list (Claude Sheet)](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq)
 - [Raspberry Pi 5 product brief](https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf)
 - [BLOOMIN8 E-Ink Canvas 13.3" product page](https://www.bloomin8.com/product/einkcanvas133)
 - [ReSpeaker Lite getting started (Seeed wiki)](https://wiki.seeedstudio.com/reSpeaker_usb_v3/)

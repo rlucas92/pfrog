@@ -95,4 +95,4 @@ The satellite use is the most useful, and it can replace buying hardware for ste
 
 - **Take a backup** (Settings > System > Backups) before each step and download it to your computer.
 - **Test by typing first.** If a typed command works but a spoken one doesn't, the problem is the mic or satellite, not Home Assistant.
-- **Keep the parts list current** as things arrive: tick the Ordered column and put in what you paid.
+- **Keep the [parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) current** as things arrive: tick the Ordered column and put in what you paid.

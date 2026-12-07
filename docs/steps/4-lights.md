@@ -9,9 +9,11 @@
 | Item | Notes | Spec / docs |
 | --- | --- | --- |
 | M5Stack AtomS3 Lite (C124) | Tiny ESP32-S3 board with Wi-Fi and a built-in IR LED. Sends codes only; can't learn them | [AtomS3 Lite docs](https://docs.m5stack.com/en/core/AtomS3-Lite) |
-| USB-C cable and a spare phone charger | To flash it, then to power it near the lights | |
+| USB-C cable and a spare phone charger | To flash it, then to power it near the lights. USB is power only; the board talks to Home Assistant over Wi-Fi | |
 | The lights' remote | To check it's IR, and to identify its codes | |
-| Optional: IR receiver module (VS1838B or TSOP38238) | Only if the codes can't be found online; lets the board capture them | |
+| M5Stack Unit IR (U002) | Plugs into the AtomS3 Lite's Grove port so it can capture the remote's codes (receiver on GPIO1). About $3.95 at Electromaker | [Unit IR docs](https://docs.m5stack.com/en/unit/ir) |
+
+More lights in other rooms means one AtomS3 Lite per spot, each on its own USB charger.
 
 ## How it works
 
@@ -45,7 +47,7 @@ Add an IR transmitter on the board's IR LED pin (GPIO4) to its ESPHome configura
 Cheap LED lights mostly use the NEC protocol and a few common code sets. Two routes:
 
 - **Look them up:** search for your remote's model or its button layout (for example "24-key RGB LED remote NEC codes") and try the codes on the buttons.
-- **Capture them:** wire an IR receiver module to a spare pin, have ESPHome log the codes as you press each remote button, then copy them into the buttons.
+- **Capture them:** plug the Unit IR into the Grove port, have ESPHome log the codes it receives on GPIO1 as you press each remote button, then copy them into the buttons.
 
 ### 5. Make it a light in Home Assistant
 
@@ -76,6 +78,7 @@ Put it within about 2 m of the lights, aimed straight at their IR receiver, on U
 ## References
 
 - [AtomS3 Lite docs](https://docs.m5stack.com/en/core/AtomS3-Lite)
+- [Unit IR docs](https://docs.m5stack.com/en/unit/ir) · [Unit IR ESPHome notes (M5Stack)](https://docs.m5stack.com/en/homeassistant/components/sensor/unit_ir)
 - [ESPHome: Remote Transmitter](https://esphome.io/components/remote_transmitter/)
 - [ESPHome: Setting up IR devices](https://esphome.io/guides/setting_up_rmt_devices/)
 - [Community guide: faking an IR remote with ESPHome](https://community.home-assistant.io/t/faking-an-ir-remote-control-using-esphome/369071)
