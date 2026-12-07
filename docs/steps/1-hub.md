@@ -68,7 +68,7 @@ The frame only uses 2.4 GHz Wi-Fi. If your router has separate 2.4 and 5 GHz net
 
 ### 6. Useful apps and a backup
 
-1. In **Settings > Apps**, install **File editor** or **Studio Code Server**. Steps 3 and 5 need you to edit configuration files.
+1. In **Settings > Apps**, install **File editor** or **Studio Code Server**. Step 3 needs you to edit configuration files, and later steps may too.
 2. Check for updates under **Settings > System > Updates** and install them.
 3. Take a backup under **Settings > System > Backups**, and download it to your computer.
 

@@ -11,7 +11,7 @@ Everything runs on the home network, with no cloud service.
 
 ## Start here
 
-- **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages
+- **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages (plus an optional page on using a Rabbit R1)
 - [Design](docs/design.md): components, decisions, how it works, options dropped and open questions
 - [Parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (Claude Sheet): parts, what was paid, sources and notes. Edit it there
 
@@ -28,8 +28,9 @@ docs/
     4-lights.md       IR light control
     5-whisper.md      free-form voice
     6-satellite.md    second-room satellite (later)
+    optional-rabbit-r1.md  optional: a Rabbit R1 as satellite, dashboard or remote
 archive/
-  parts-list-inky-diy-v1.csv  earlier parts list for the dropped Inky Impression build
+  parts-list-inky-diy-v1.csv  parts list for the first, dropped design (Inky Impression with a Pi 5 behind it)
 ```
 
 Migrated from the "E Ink Display" Claude project on 2026-12-07.

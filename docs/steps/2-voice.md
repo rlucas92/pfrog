@@ -41,9 +41,9 @@ Speech-to-Phrase only knows a fixed set of sentences, built from your device and
 
 ## 2b. Hardware: the ReSpeaker Lite and wake word
 
-1. Connect the ReSpeaker Lite to a USB port on the Pi, using its USB-C port **next to the 3.5 mm jack** (the XMOS audio port).
+1. Connect the ReSpeaker Lite's USB-C port (next to the 3.5 mm jack; the USB version has only this one) to a USB port on the Pi.
 2. Connect the aux cable from the board's 3.5 mm jack to your speaker, and set the speaker to its aux input at a moderate volume.
-3. Add the OHF-Voice apps repository to the app store: **Settings > Apps > Install app**, the menu at the top right, **Repositories**. The address is in the [Linux Voice Assistant wiki](https://github.com/OHF-Voice/linux-voice-assistant/wiki).
+3. Add the OHF-Voice apps repository to the app store: **Settings > Apps > Install app**, the menu at the top right, **Repositories**. The address is `https://github.com/OHF-Voice/apps`; the [Linux Voice Assistant wiki](https://github.com/OHF-Voice/linux-voice-assistant/wiki) has the current instructions.
 4. Install the **Assist Satellite** app, choose the ReSpeaker Lite as both microphone and speaker in its settings, and start it.
 5. Home Assistant discovers the satellite through the **ESPHome** integration. Accept it, and assign it the Assist pipeline from 2a.
 6. Say "Okay Nabu", wait for the response sound, then "what time is it".
@@ -65,7 +65,7 @@ Put the hub and mic where you'll talk to it, away from a TV and not boxed in. Th
 | Problem | Try |
 | --- | --- |
 | Typed commands fail | Fix this first; it's the pipeline, not the mic. Check the pipeline's engines and that the entities are exposed to Assist |
-| The app doesn't list the ReSpeaker | Check the cable carries data and is in the port next to the 3.5 mm jack. Restart the app after plugging in |
+| The app doesn't list the ReSpeaker | Check the cable carries data, not just power. Restart the app after plugging in |
 | Wake word ignored | Check the app's log for audio. Move closer, lower background noise |
 | No reply sound | Check the speaker is on its aux input, and the output device in the app's settings |
 | The board drops out after a while | Others have reported USB stability problems; see the issues on the [ReSpeaker Lite GitHub](https://github.com/respeaker/ReSpeaker_Lite) and try the latest USB firmware |
