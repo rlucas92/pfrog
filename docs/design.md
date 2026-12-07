@@ -42,7 +42,7 @@ flowchart LR
 - **Speech:** Speech-to-Phrase first, because it answers known commands in a fraction of a second. Whisper comes later as a fallback for free-form speech, through a community gateway or a second wake word. Piper speaks the replies.
 - **Lights:** the AtomS3 Lite sends the lights' IR codes. It runs ESPHome, so Home Assistant sees it natively. It only sends codes (it can't learn them), and its LED reaches about 2 m when aimed straight at the lights' receiver. USB only powers it: Home Assistant talks to it over Wi-Fi, so it can sit on any charger near the lights. To capture codes the remote won't give up online, an M5Stack Unit IR (U002, $3.95 at Electromaker) plugs into its Grove port for the one-off capture.
 - **More lights:** each spot or room with IR lights gets its own AtomS3 Lite on Wi-Fi and a USB charger, because IR needs line of sight. One Unit IR is moved between boards to capture each remote's codes.
-- **Satellite (later):** a ReSpeaker Lite **with the XIAO ESP32S3**. The XIAO adds the Wi-Fi and runs ESPHome, so the board can work away from the Pi. The USB version can't do this on its own. Either way, the board needs the I2S firmware for this role.
+- **Satellite (later):** a ReSpeaker Lite **with the XIAO ESP32S3**. The XIAO adds the Wi-Fi and runs ESPHome, so the board can work away from the Pi. The USB version can't do this on its own. Either way, the board needs the I2S firmware for this role. A Rabbit R1 flashed to plain Android can fill the same role with no new hardware; see [uses for the Rabbit R1](steps/optional-rabbit-r1.md).
 - **Communication:** local Wi-Fi only. The frame starts every exchange, because it's asleep most of the time and the hub can't reach it.
 
 ## How it works
@@ -92,8 +92,8 @@ flowchart LR
 
 - **USB speakerphone (Anker PowerConf S330) on the hub:** replaced by the ReSpeaker Lite USB plus the speaker you already own. It stays on the parts list as an alternative.
 - **Bluetooth speaker's own mic as the hub mic:** Home Assistant OS doesn't support Bluetooth audio, and Bluetooth range doesn't reach other floors.
-- **Building the frame from a Pimoroni Inky Impression 13.3"** with a Pi Zero 2 W and a Witty Pi power board (thickness, and a known display and power-board conflict). Its parts list is archived in [`archive/`](../archive/parts-list-inky-diy-v1.csv).
-- **Mounting the Pi 5 behind the display:** needed a shadow-box frame about 35 to 40 mm deep.
+- **Mounting a Pi 5 behind a Pimoroni Inky Impression 13.3"** (the first design, with the mic and speaker in the frame too): needed a shadow-box frame about 35 to 40 mm deep. Its parts list is archived in [`archive/`](../archive/parts-list-inky-diy-v1.csv).
+- **Building a battery frame from the Inky Impression 13.3"** with a Pi Zero 2 W and a Witty Pi power board: thickness, and a known display and power-board conflict.
 - **Bigme F13:** closed software, no known custom firmware.
 - **Home Assistant in a virtual machine first:** skipped now that the Pi is in hand.
 - **Wireless USB or USB-over-network links for extra IR boards:** unnecessary, since the AtomS3 Lite has its own Wi-Fi; they would add cost and another point of failure.
@@ -104,7 +104,8 @@ flowchart LR
 - [ ] **Remote type:** confirm the lights' remote is IR, not 433 MHz radio (phone camera test, step 4).
 - [ ] **IR codes:** find the remote's NEC codes online, or capture them with an M5Stack Unit IR (U002) plugged into the AtomS3 Lite (step 4).
 - [ ] **Picture source:** a local folder on the hub, or albums synced from Google Photos or Immich.
-- [ ] **Picture preparation:** how to resize to 1200 x 1600 and boost color for the Spectra 6 panel.
+- [ ] **Picture size and orientation:** BLOOMIN8 lists the panel as 1200 x 1600, but the BLOOMIN8 Pull README asks for 1600 x 1200 and doesn't say how that relates to its orientation setting. Test one picture at each size (step 3).
+- [ ] **Picture preparation:** how to resize to that size and boost color for the Spectra 6 panel.
 - [ ] **Sync button:** unconfirmed whether the frame's button triggers an immediate check-in.
 - [ ] **"What time is it":** confirm Speech-to-Phrase recognises it; add a custom sentence if not.
 - [ ] **Whisper speed:** how long Whisper takes to answer on the Pi 5, and which model size to use.

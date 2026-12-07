@@ -60,7 +60,7 @@ To capture with the Unit IR:
      dump: all
    ```
 
-   If nothing shows up in the logs, try removing `inverted: true`.
+   If nothing shows up in the logs, try removing `inverted: true`; M5Stack's own example leaves it out.
 2. Install the update, open the device's logs in ESPHome Device Builder, and press each remote button from about 30 cm away, pointed at the Unit IR.
 3. Note the decoded line for each button (for example `Received NEC: address=0x..., command=0x...`) and copy the values into that button's transmit action.
 4. Remove the receiver section, install again, and unplug the Unit IR. It can then be used to capture codes for the next board.

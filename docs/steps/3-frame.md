@@ -50,14 +50,27 @@ HACS is the community store for custom integrations. It's community software, so
 
 1. In HACS, add `https://github.com/fwmone/bloomin8_pull` as a custom repository (category: Integration).
 2. Install **BLOOMIN8 Pull** and restart Home Assistant.
-3. Add its settings to `configuration.yaml`, with the token in `secrets.yaml`: the picture folder, the published web folder, wake-up hours and orientation. It has no setup screen yet. We'll write this together.
+3. Add its settings to `configuration.yaml`. It has no setup screen yet. This is the example from the integration's README; check there for the current keys:
+
+   ```yaml
+   bloomin8_pull:
+     access_token: !secret bloomin8_pull_token
+     image_dir: /media/bloomin8          # your prepared pictures
+     publish_dir: /config/www/bloomin8   # where the current picture is copied
+     publish_webpath: /local/bloomin8    # the same folder as the frame sees it
+     wake_up_hours: "6,18"
+     orientation: P                      # P = portrait, L = landscape
+   ```
+
+4. Make up a long random token and add it to `secrets.yaml` as `bloomin8_pull_token: "<your token>"`. Never commit the real token to this repository.
+5. Restart Home Assistant again.
 
 ### 4. Prepare pictures
 
 The integration serves pictures from a folder on the hub as they are. They must be:
 
 - **JPEG files** ending in `.jpg`
-- **1200 x 1600 pixels** (portrait) or 1600 x 1200 (landscape), to match the panel
+- **The panel's resolution.** BLOOMIN8 lists the panel as 1200 x 1600 (portrait), but the integration's README asks for 1600 x 1200 for the 13.3" frame and doesn't say how that relates to its `orientation` setting. Before preparing a whole album, test one picture at each size with your `orientation` setting, and keep whichever fills the screen the right way up
 - **Color-adjusted for the e-ink panel**: boosted brightness and saturation, since Spectra 6 colors are muted compared with a screen
 
 Start with a handful of test pictures copied into the folder. How to fill it long-term (a local folder, or albums synced from Google Photos or Immich) is an open question to settle here.
@@ -65,7 +78,15 @@ Start with a handful of test pictures copied into the folder. How to fill it lon
 ### 5. Point the frame at the hub
 
 1. Wake the frame with the BLOOMIN8 app so it's reachable.
-2. Send the frame its pull settings: the hub's address and port, the token, and the first wake time (in UTC). This is a single web request to the frame; we'll do it together.
+2. Send the frame its pull settings: the hub's address and port, the token, and the first wake time (in UTC). This is a single web request to the frame, shown here with `curl` from a computer on the same network:
+
+   ```sh
+   curl -X PUT "http://<frame address>/upstream/pull_settings" \
+     -H "Content-Type: application/json" \
+     -d '{"upstream_on": true, "upstream_url": "http://<hub address>:8123", "token": "<your token>", "cron_time": "2026-12-08T11:00:00Z"}'
+   ```
+
+   Set `cron_time` to a few minutes from now, in UTC. The frame adds the rest of the path itself.
 3. Wait for the first scheduled wake, or test right away if the frame offers a manual sync.
 
 ### 6. Check it in Home Assistant
@@ -83,7 +104,7 @@ Start with a handful of test pictures copied into the folder. How to fill it lon
 
 ## Notes and limits
 
-- BLOOMIN8 Pull is in early development and configured in YAML only. It supports one frame.
+- BLOOMIN8 Pull is in early development and configured in YAML only. It supports one frame (several only if they share an orientation).
 - Each check-in copies the chosen picture into the published folder, replacing what was there.
 - The fewer wakes per day, the longer the battery lasts. Two a day (say 6:00 and 18:00) is a sensible start.
 - Open question: whether the frame's button triggers an immediate check-in.
