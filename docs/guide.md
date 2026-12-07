@@ -63,6 +63,34 @@ Build a ReSpeaker Lite with a XIAO ESP32S3, flash its I2S firmware and ESPHome, 
 
 [Detailed steps](steps/6-satellite.md)
 
+## Optional: uses for the Rabbit R1
+
+The Rabbit R1 runs Android underneath its own software. With RabbitOS replaced by plain Android 13 (the community [R1 Escape](https://github.com/RabbitHoleEscapeR1/r1_escape) project), it behaves like a small Android phone with a screen, mic, speaker, Wi-Fi and Bluetooth. Then it can join the project in any of these ways.
+
+| Use | What it does | Needs |
+| --- | --- | --- |
+| **Second-room voice satellite** | Install the [Ava](https://github.com/brownard/Ava) app. Home Assistant sees the R1 as an ESPHome voice satellite with on-device wake word, the same as the ReSpeaker build in step 6 | Android 8 or later (the [Ava Pro](https://github.com/knoop7/Ava) fork supports Android 5 and up), Wi-Fi in that room, your speaker paired over Bluetooth |
+| **Small dashboard and remote** | Install the Home Assistant Companion app for touch control of the lights and frame, and to show the time and weather | Steps 1, 3 and 4 for something to control |
+| **Hand-held voice remote** | Set Home Assistant Assist as the default assistant in the Companion app and talk to it from anywhere in the house, wake word or button | Step 2's speech engines |
+| **Bluetooth proxy** | [Ava Pro](https://github.com/knoop7/Ava) can forward Bluetooth devices, such as sensors, to Home Assistant from wherever the R1 sits | Only if you add Bluetooth devices later |
+
+The satellite use is the most useful, and it can replace buying hardware for step 6. Try it before ordering the ReSpeaker Lite with XIAO.
+
+### Before you flash it
+
+- **RabbitOS and the Rabbit assistant are replaced, and flashing wipes the R1's storage.** Read a [rollback guide](https://gist.github.com/taichikuji/6c0254e013b07b71eaf9ce42ae343fc2) first, in case you want RabbitOS back.
+- **Most guides are from 2024.** Check the project page for current instructions and whether newer R1 firmware still allows it.
+- **No headphone jack.** Replies play through the R1's small speaker or a Bluetooth speaker. Bluetooth audio works fine on Android, unlike on the hub.
+- **Mic range is untested** for Home Assistant. Expect it to be like a phone: fine in a small room, weaker across a large one. Test from where you'll actually talk before relying on it.
+- **Plugged in all the time.** The R1 has a small 1,000 mAh battery. Like any phone left on a charger for months, watch it for swelling.
+- **Turn off battery optimisation** for Ava so Android doesn't stop it in the background.
+
+### Done when (satellite use)
+
+- [ ] The R1 runs plain Android and stays on Wi-Fi
+- [ ] Ava shows in Home Assistant under the ESPHome integration, assigned to the Assist pipeline and the right area
+- [ ] "Okay Nabu, what time is it?" is answered from across that room
+
 ## Habits that help
 
 - **Take a backup** (Settings > System > Backups) before each step and download it to your computer.

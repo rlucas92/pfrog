@@ -48,6 +48,7 @@ The satellite only listens for the wake word. The hub does the speech recognitio
 - **ReSpeaker XVF3800 with XIAO:** 4 mics and better pickup, no soldering, more expensive.
 - **M5Stack Atom VoiceS3R:** a cheap stopgap for close range only.
 - **Old Android phone with the Ava app:** free, plugged into the speaker.
+- **Rabbit R1 flashed to plain Android, with the Ava app:** free if you have one. See [uses for the Rabbit R1](../guide.md#optional-uses-for-the-rabbit-r1).
 
 ## References
 
