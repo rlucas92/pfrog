@@ -40,7 +40,8 @@ flowchart LR
 - **Hub:** Raspberry Pi 5 (8 GB), headless, on Wi-Fi after first-time setup over Ethernet. The 8 GB model leaves room to run Speech-to-Phrase and Whisper side by side.
 - **Hub audio:** a ReSpeaker Lite **USB version** plugged into the Pi, with the existing powered speaker on its 3.5 mm jack by aux cable. Because the board drives the speaker, its echo cancellation can hear the replies. Not Bluetooth: Home Assistant OS doesn't support Bluetooth audio. The USB version ships with USB firmware and needs no soldering.
 - **Speech:** Speech-to-Phrase first, because it answers known commands in a fraction of a second. Whisper comes later as a fallback for free-form speech, through a community gateway or a second wake word. Piper speaks the replies.
-- **Lights:** the AtomS3 Lite sends the lights' IR codes. It runs ESPHome, so Home Assistant sees it natively. It only sends codes (it can't learn them), and its LED reaches about 2 m when aimed straight at the lights' receiver.
+- **Lights:** the AtomS3 Lite sends the lights' IR codes. It runs ESPHome, so Home Assistant sees it natively. It only sends codes (it can't learn them), and its LED reaches about 2 m when aimed straight at the lights' receiver. USB only powers it: Home Assistant talks to it over Wi-Fi, so it can sit on any charger near the lights. To capture codes the remote won't give up online, an M5Stack Unit IR (U002, $3.95 at Electromaker) plugs into its Grove port for the one-off capture.
+- **More lights:** each spot or room with IR lights gets its own AtomS3 Lite on Wi-Fi and a USB charger, because IR needs line of sight. One Unit IR is moved between boards to capture each remote's codes.
 - **Satellite (later):** a ReSpeaker Lite **with the XIAO ESP32S3**. The XIAO adds the Wi-Fi and runs ESPHome, so the board can work away from the Pi. The USB version can't do this on its own. Either way, the board needs the I2S firmware for this role.
 - **Communication:** local Wi-Fi only. The frame starts every exchange, because it's asleep most of the time and the hub can't reach it.
 
@@ -95,12 +96,13 @@ flowchart LR
 - **Mounting the Pi 5 behind the display:** needed a shadow-box frame about 35 to 40 mm deep.
 - **Bigme F13:** closed software, no known custom firmware.
 - **Home Assistant in a virtual machine first:** skipped now that the Pi is in hand.
+- **Wireless USB or USB-over-network links for extra IR boards:** unnecessary, since the AtomS3 Lite has its own Wi-Fi; they would add cost and another point of failure.
 - **Broadlink RM4 Mini IR blaster:** a fallback if the AtomS3 Lite's range is too short or the remote can't be decoded. It can learn codes from the real remote.
 
 ## Open questions
 
 - [ ] **Remote type:** confirm the lights' remote is IR, not 433 MHz radio (phone camera test, step 4).
-- [ ] **IR codes:** find the remote's NEC codes, or add an IR receiver to capture them.
+- [ ] **IR codes:** find the remote's NEC codes online, or capture them with an M5Stack Unit IR (U002) plugged into the AtomS3 Lite (step 4).
 - [ ] **Picture source:** a local folder on the hub, or albums synced from Google Photos or Immich.
 - [ ] **Picture preparation:** how to resize to 1200 x 1600 and boost color for the Spectra 6 panel.
 - [ ] **Sync button:** unconfirmed whether the frame's button triggers an immediate check-in.

@@ -11,9 +11,8 @@
 | M5Stack AtomS3 Lite (C124) | Tiny ESP32-S3 board with Wi-Fi and a built-in IR LED. Sends codes only; can't learn them | [AtomS3 Lite docs](https://docs.m5stack.com/en/core/AtomS3-Lite) |
 | USB-C cable and a spare phone charger | To flash it, then to power it near the lights. USB is power only; the board talks to Home Assistant over Wi-Fi | |
 | The lights' remote | To check it's IR, and to identify its codes | |
-| M5Stack Unit IR (U002) | Plugs into the AtomS3 Lite's Grove port so it can capture the remote's codes (receiver on GPIO1). About $3.95 at Electromaker | [Unit IR docs](https://docs.m5stack.com/en/unit/ir) |
-
-More lights in other rooms means one AtomS3 Lite per spot, each on its own USB charger.
+| Optional: M5Stack Unit IR (U002) | Only if the codes can't be found online. Plugs into the AtomS3 Lite's Grove port with the included cable, no wiring. $3.95 at [Electromaker](https://www.electromaker.io/shop/product/mini-infrared-unit) (listed as "A Pair Of Infrared Photoelectric Sensors From The M5go Kit Family", 14 in stock on 7 Dec 2026). One is enough for all boards | [Unit IR docs](https://docs.m5stack.com/en/unit/ir), [ESPHome guide](https://docs.m5stack.com/en/homeassistant/components/sensor/unit_ir) |
+| Cheaper alternative: bare IR receiver (TSOP38238 or VS1838B) | About $1-2, but needs jumper wires to the board's 3.3V, GND and a spare GPIO. Power it from 3.3V, not 5V, to keep the signal safe for the ESP32 | |
 
 ## How it works
 
@@ -47,7 +46,26 @@ Add an IR transmitter on the board's IR LED pin (GPIO4) to its ESPHome configura
 Cheap LED lights mostly use the NEC protocol and a few common code sets. Two routes:
 
 - **Look them up:** search for your remote's model or its button layout (for example "24-key RGB LED remote NEC codes") and try the codes on the buttons.
-- **Capture them:** plug the Unit IR into the Grove port, have ESPHome log the codes it receives on GPIO1 as you press each remote button, then copy them into the buttons.
+- **Capture them:** plug the M5Stack Unit IR into the AtomS3 Lite's Grove port, have ESPHome log the codes as you press each remote button, then copy them into the buttons.
+
+To capture with the Unit IR:
+
+1. Add a receiver to the board's ESPHome configuration. On the AtomS3 Lite's Grove port, the Unit IR's receiver (white wire) is on GPIO1:
+
+   ```yaml
+   remote_receiver:
+     pin:
+       number: GPIO1
+       inverted: true
+     dump: all
+   ```
+
+   If nothing shows up in the logs, try removing `inverted: true`.
+2. Install the update, open the device's logs in ESPHome Device Builder, and press each remote button from about 30 cm away, pointed at the Unit IR.
+3. Note the decoded line for each button (for example `Received NEC: address=0x..., command=0x...`) and copy the values into that button's transmit action.
+4. Remove the receiver section, install again, and unplug the Unit IR. It can then be used to capture codes for the next board.
+
+The board's own IR LED (GPIO4) stays the transmitter. The Unit IR also has its own IR LED on GPIO2 (yellow wire), which can be used as a second transmitter if it's ever useful.
 
 ### 5. Make it a light in Home Assistant
 
@@ -58,6 +76,19 @@ Cheap LED lights mostly use the NEC protocol and a few common code sets. Two rou
 ### 6. Place the board
 
 Put it within about 2 m of the lights, aimed straight at their IR receiver, on USB power. If it misses, move it closer before changing anything else.
+
+It doesn't need to be near the hub or plugged into it: any USB charger works, because Home Assistant reaches it over Wi-Fi. That also applies to a first board placed next to the hub.
+
+### 7. Adding more boards later
+
+IR needs line of sight, so lights in other spots or rooms each need their own AtomS3 Lite (C124, $7.69 at Electromaker on 7 Dec 2026).
+
+1. Flash each one with ESPHome as in step 2, with its own name (for example `ir-bedroom`).
+2. Power it from a USB charger near its lights. No USB link to the hub is needed, and wireless-USB or USB-over-network adapters would only add cost and unreliability.
+3. Capture or look up that remote's codes (step 4); the same Unit IR can be moved between boards.
+4. Make a light entity for it (step 5) and give it the right area.
+
+Boards that send the same codes can share one configuration through ESPHome packages or substitutions, changing only the name.
 
 ## Done when
 
@@ -74,11 +105,13 @@ Put it within about 2 m of the lights, aimed straight at their IR receiver, on U
 | Some buttons work, others don't | The codes may be from a different code set; capture them from the real remote |
 | Board not detected for flashing | Use a data cable; enter download mode with the 2-second reset hold |
 | Light state wrong in Home Assistant | Expected after using the real remote, which Home Assistant can't see |
+| Nothing logged while capturing codes | Check the Unit IR is in the Grove port, try without `inverted: true`, and hold the remote closer |
 
 ## References
 
 - [AtomS3 Lite docs](https://docs.m5stack.com/en/core/AtomS3-Lite)
 - [Unit IR docs](https://docs.m5stack.com/en/unit/ir) · [Unit IR ESPHome notes (M5Stack)](https://docs.m5stack.com/en/homeassistant/components/sensor/unit_ir)
 - [ESPHome: Remote Transmitter](https://esphome.io/components/remote_transmitter/)
+- [ESPHome: Remote Receiver](https://esphome.io/components/remote_receiver/)
 - [ESPHome: Setting up IR devices](https://esphome.io/guides/setting_up_rmt_devices/)
 - [Community guide: faking an IR remote with ESPHome](https://community.home-assistant.io/t/faking-an-ir-remote-control-using-esphome/369071)
