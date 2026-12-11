@@ -9,6 +9,8 @@ A Raspberry Pi 5 running Home Assistant that:
 
 Everything runs on the home network, with no cloud service.
 
+This is the main repository for the project. It holds the documentation now, and will hold any custom code or plugins the project needs.
+
 ## Start here
 
 - **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages (plus an optional page on using a Rabbit R1)

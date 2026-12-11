@@ -6,7 +6,9 @@ Guidance for Claude when working in this repository.
 
 pfrog (Penguin Frog) is a home hub: a Raspberry Pi 5 running Home Assistant OS that answers local voice commands, serves pictures to a battery-powered BLOOMIN8 13.3" color e-ink frame, and switches IR-controlled lights through an ESPHome board. Everything stays on the home network.
 
-The repo is documentation only. There is no code, build or test suite. Home Assistant configuration lives on the hub, not here.
+This is the main repository for everything related to the project: the documentation, and any custom code or plugins the project needs (for example a Home Assistant integration, an ESPHome device configuration, or a script that prepares pictures for the frame).
+
+So far it holds documentation only. There is no code, build or test suite yet; see [Code and plugins](#code-and-plugins) for where the first pieces go.
 
 ## Where things live
 
@@ -17,10 +19,24 @@ The repo is documentation only. There is no code, build or test suite. Home Assi
 | `docs/guide.md` | The build steps in brief, and the "Where things stand" table |
 | `docs/steps/` | One detailed page per step (`1-hub.md` to `6-satellite.md`), plus `optional-*.md` pages |
 | `archive/` | The parts list for the first, dropped design. Leave it as it is |
+| Code directories | None yet. See [Code and plugins](#code-and-plugins) |
 
 The parts list is a Claude Sheet: https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq. The repo links to it and keeps no copy, so don't add a parts file here.
 
-`.gitignore` is GitHub's Python template. It ignores directories named `parts/`, `lib/`, `build/`, `dist/` and `downloads/`, among others, so don't put docs in directories with those names.
+`.gitignore` is GitHub's Python template. It ignores directories named `parts/`, `lib/`, `build/`, `dist/` and `downloads/`, among others, so don't put docs or code in directories with those names.
+
+## Code and plugins
+
+No code is in the repo yet. When adding some:
+
+- Give each piece its own top-level directory, named for what it is. Defaults, unless the owner says otherwise:
+  - `custom_components/<domain>/` for a Home Assistant integration. HACS expects this path at the root of the repo, and manages only one integration per repo ([HACS requirements](https://hacs.xyz/docs/publish/integration)).
+  - `esphome/` for ESPHome device configurations
+  - `scripts/` for standalone scripts
+- Put a `README.md` in the directory: what the piece does, how to install it on the hub or device, and how to configure it.
+- Link it from the step page that uses it, and add it to the layout block in `README.md` and the table above.
+- Say plainly what has been run on the real hardware and what hasn't. A Claude session usually has no hub, frame or board to test against.
+- Keep the docs and the code in step: if code changes what a step page tells the reader to do, update the page in the same pull request.
 
 ## Keeping the pages consistent
 
@@ -46,7 +62,7 @@ Follow the existing pages:
 7. `## Troubleshooting` or `## Notes and limits`
 8. `## References`
 
-## Writing style
+## Writing style (docs)
 
 - The reader is building this at home. Write to "you", in plain words and short sentences.
 - Sentence-case headings. No em dashes; use a colon, comma or a new sentence.
@@ -64,9 +80,10 @@ Follow the existing pages:
 
 ## Secrets
 
-This repository is public. Never commit real tokens, passwords, Wi-Fi details or home network addresses. Use placeholders such as `<hub address>` and `<your token>`, and `!secret` in Home Assistant YAML.
+This repository is public. Never commit real tokens, passwords, Wi-Fi details or home network addresses. Use placeholders such as `<hub address>` and `<your token>`, and `!secret` in Home Assistant and ESPHome YAML. Never commit a `secrets.yaml`, and keep secrets out of code, example configurations and test data.
 
 ## Workflow
 
-- Work on a branch named `docs/<topic>` and open a pull request into `main`. The owner merges; don't push to `main`.
+- Work on a branch and open a pull request into `main`. The owner merges; don't push to `main`.
+- Name the branch `docs/<topic>` for documentation, and `feat/<topic>` or `fix/<topic>` for code.
 - One topic per pull request, with a description of what changed and why.
