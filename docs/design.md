@@ -1,6 +1,6 @@
 # E-ink frame and voice hub: design
 
-Last updated 7 Dec 2026. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (a Claude Sheet).
+Last updated 11 Dec 2026. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (a Claude Sheet).
 
 A Raspberry Pi 5 hub runs Home Assistant. It answers voice commands spoken at the hub, controls the lights by infrared, and holds the picture for a battery-powered BLOOMIN8 e-ink frame. The frame wakes on a schedule and fetches that picture over home Wi-Fi. Everything stays on the home network, with no cloud service.
 
@@ -37,7 +37,7 @@ flowchart LR
 ## Decisions
 
 - **Frame:** BLOOMIN8 13.3" keeps its stock firmware and uses scheduled pull: it wakes, asks the hub for a picture, downloads it, and sleeps until the next wake time the hub gives it.
-- **Hub:** Raspberry Pi 5 (8 GB), headless, on Wi-Fi after first-time setup over Ethernet. The 8 GB model leaves room to run Speech-to-Phrase and Whisper side by side.
+- **Hub:** Raspberry Pi 5 (8 GB), headless, on Wi-Fi after first-time setup over Ethernet. It's named `penguinfrog` and serves Home Assistant on port 80, so its address is `http://penguinfrog.local` with no port. The 8 GB model leaves room to run Speech-to-Phrase and Whisper side by side.
 - **Hub audio:** a ReSpeaker Lite **USB version** plugged into the Pi, with the existing powered speaker on its 3.5 mm jack by aux cable. Because the board drives the speaker, its echo cancellation can hear the replies. Not Bluetooth: Home Assistant OS doesn't support Bluetooth audio. The USB version ships with USB firmware and needs no soldering.
 - **Speech:** Speech-to-Phrase first, because it answers known commands in a fraction of a second. Whisper comes later as a fallback for free-form speech, through a community gateway or a second wake word. Piper speaks the replies.
 - **Lights:** the AtomS3 Lite sends the lights' IR codes. It runs ESPHome, so Home Assistant sees it natively. It only sends codes (it can't learn them), and its LED reaches about 2 m when aimed straight at the lights' receiver. USB only powers it: Home Assistant talks to it over Wi-Fi, so it can sit on any charger near the lights. To capture codes the remote won't give up online, an M5Stack Unit IR (U002, $3.95 at Electromaker) plugs into its Grove port for the one-off capture.
