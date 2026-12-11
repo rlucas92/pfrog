@@ -2,7 +2,7 @@
 
 [Back to the guide](../guide.md) · Next: [Step 2: Voice at the hub](2-voice.md)
 
-**Goal:** Home Assistant OS running headless on the Pi 5, on Wi-Fi at a fixed address, with a first backup.
+**Goal:** Home Assistant OS running headless on the Pi 5, on Wi-Fi at a fixed address, reachable at `http://penguinfrog.local`, with a first backup.
 
 **Time:** about an hour, most of it waiting for downloads.
 
@@ -27,7 +27,7 @@ flowchart LR
     SD --> Pi["Pi 5"]
     Pi -- "Ethernet (setup only)" --> Router
     Pi -. "Wi-Fi (afterwards)" .-> Router
-    PC -- "browser:<br/>homeassistant.local:8123" --> Router
+    PC -- "browser:<br/>penguinfrog.local" --> Router
 ```
 
 ## Steps
@@ -48,7 +48,7 @@ flowchart LR
 ### 3. First boot
 
 1. Put the card in the Pi, connect Ethernet to your router, then connect power. There's no power button.
-2. On your computer, open `http://homeassistant.local:8123`. If that doesn't load within a few minutes, find the Pi's IP address in your router's device list and use `http://<address>:8123`.
+2. On your computer, open `http://homeassistant.local:8123`. If that doesn't load within a few minutes, find the Pi's IP address in your router's device list and use `http://<address>:8123`. This is the default name and port; you change both in section 6.
 3. A "Preparing" screen can take 20 minutes or more while Home Assistant downloads its latest version. Leave it alone.
 
 ### 4. Create your account
@@ -62,19 +62,36 @@ flowchart LR
 
 1. Go to **Settings > System > Network**, open the `wlan0` tab, search for your network and join it.
 2. Reload the page, unplug the Ethernet cable, and check it still loads.
-3. In your router, reserve the hub's Wi-Fi address (a DHCP reservation), so the frame and other devices can always find it. Note the address here: `__________`.
+3. In your router, reserve the hub's Wi-Fi address (a DHCP reservation), so the frame and other devices can always find it. Note the address here: `_192.168.1.163__`.
 
 The frame only uses 2.4 GHz Wi-Fi. If your router has separate 2.4 and 5 GHz network names, the hub and frame just need to be on the same home network.
 
-### 6. Useful apps and a backup
+### 6. Name the hub and drop the port
 
-1. In **Settings > Apps**, install **File editor** or **Studio Code Server**. Step 3 needs you to edit configuration files, and later steps may too.
-2. Check for updates under **Settings > System > Updates** and install them.
-3. Take a backup under **Settings > System > Backups**, and download it to your computer.
+By default the hub is `homeassistant.local` on port `8123`. Here you rename it `penguinfrog` and move Home Assistant to port `80`, the standard web port, so the address needs no port: `http://penguinfrog.local`, or `http://<hub address>` by IP.
+
+1. In **Settings > Apps**, install **File editor** or **Studio Code Server**. You need it here, step 3 needs it, and later steps may too.
+2. Go to **Settings > System > Network**, set **Host name** to `penguinfrog`, and save.
+3. Open `configuration.yaml` in the editor and add these lines. If it already has an `http:` section, add the `server_port` line to that section instead.
+
+   ```yaml
+   http:
+     server_port: 80
+   ```
+
+4. Restart Home Assistant from **Settings > System** (the power button at the top right).
+5. Open `http://penguinfrog.local`. The old address with `:8123` no longer loads.
+6. Under **Settings > System > Network > Home Assistant URL**, set **Local network** to `http://penguinfrog.local`. Leave **Internet** empty: a `.local` name only works at home.
+7. In the phone app's server settings, change the address to `http://penguinfrog.local`.
+
+### 7. Updates and a backup
+
+1. Check for updates under **Settings > System > Updates** and install them.
+2. Take a backup under **Settings > System > Backups**, and download it to your computer.
 
 ## Done when
 
-- [ ] `http://homeassistant.local:8123` (or the reserved address) loads over Wi-Fi with Ethernet unplugged
+- [ ] `http://penguinfrog.local` (or `http://<hub address>`) loads over Wi-Fi with Ethernet unplugged, with no port
 - [ ] The phone app connects
 - [ ] The router shows a reserved address for the hub
 - [ ] A backup is saved on your computer
@@ -83,7 +100,9 @@ The frame only uses 2.4 GHz Wi-Fi. If your router has separate 2.4 and 5 GHz net
 
 | Problem | Try |
 | --- | --- |
-| `homeassistant.local` doesn't load | Use the IP address from your router, with `:8123`. Some networks block `.local` names |
+| `homeassistant.local:8123` doesn't load during setup | Use the IP address from your router, with `:8123`. Some networks block `.local` names |
+| `penguinfrog.local` doesn't load | Use the reserved address, `http://<hub address>`. Check the host name under **Settings > System > Network** |
+| Nothing loads after the port change | Try `http://<hub address>:8123`. If that loads, the change didn't apply: check the `http:` lines in `configuration.yaml` |
 | Nothing after 5 minutes | Write the card again or try another card. Connect a monitor to see the console |
 | Stuck on "Preparing" | Wait up to 20 minutes or more, and check the router has internet |
 | Restarts or a lightning-bolt warning | Use the official 27 W supply |
@@ -92,6 +111,7 @@ The frame only uses 2.4 GHz Wi-Fi. If your router has separate 2.4 and 5 GHz net
 ## References
 
 - [Home Assistant: Raspberry Pi installation](https://www.home-assistant.io/installation/raspberrypi/)
+- [Home Assistant: HTTP integration](https://www.home-assistant.io/integrations/http/) (`server_port`)
 - [Home Assistant: onboarding](https://www.home-assistant.io/getting-started/onboarding/)
 - [Home Assistant: network configuration](https://www.home-assistant.io/docs/configuration/network/)
 - [Home Assistant: installing and managing apps](https://www.home-assistant.io/common-tasks/os/apps/)
