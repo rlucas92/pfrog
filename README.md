@@ -18,6 +18,7 @@ Everything runs on the home network, with no cloud service.
 ## Layout
 
 ```
+CLAUDE.md             guidance for Claude when working in this repo
 docs/
   guide.md            main build guide
   design.md           design and decisions
