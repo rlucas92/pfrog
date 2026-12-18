@@ -2,6 +2,8 @@
 
 This guide takes the project from a bare Raspberry Pi to a working frame, voice assistant and light control. Each step has its own detailed page with the parts it needs, the steps, and how to know it's done. For the reasoning behind the choices, see [the design](design.md). If Home Assistant is new to you, the [Home Assistant quickstart](home-assistant-quickstart.md) explains the concepts the steps use.
 
+The pages are written so you learn as you build. Each one opens with a **Concepts** table (the ideas that step relies on, with links), has a **Choices and alternatives** section (what was picked where several tools could do the job, and why), and ends with **Ideas to try next**. Each also has a **Checked** line saying which software versions it was checked against and when. Home Assistant changes every month, so if a menu doesn't match, that date tells you how old the page is. Nothing has been run on the hardware yet.
+
 ```mermaid
 flowchart LR
     S1["1. Build the hub"] --> S2["2. Voice at the hub"]
@@ -21,57 +23,57 @@ Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as th
 | 1. Build the hub | Pi 5, cooler, case, microSD, power supply, Ethernet cable | Yes |
 | 2. Voice at the hub | ReSpeaker Lite USB (ordered), aux cable, USB-A to USB-C data cable, your speaker | Software part now; hardware when the ReSpeaker arrives |
 | 3. Set up the frame | BLOOMIN8 frame (bought) | When the frame arrives |
-| 4. Light control | AtomS3 Lite (ordered), spare USB-C charger; M5Stack Unit IR (U002) only if the remote's codes can't be found online | Remote test now; the rest when the AtomS3 arrives |
+| 4. Light control | AtomS3 Lite (ordered), spare USB-C charger; M5Stack Unit IR (U002) only if the remote doesn't match a built-in layout and its codes can't be found online | Remote test and key count now; the rest when the AtomS3 arrives |
 | 5. Free-form voice | Nothing new | After step 2 |
-| 6. Satellite | ReSpeaker Lite with XIAO, case, supply, aux cable | Later; not bought |
-| Optional: Rabbit R1 | A Rabbit R1 you already have | After step 2; can stand in for step 6's hardware |
+| 6. Satellite | Hardware still to be chosen: see the page's Choices and alternatives. Plan so far: ReSpeaker Lite with XIAO, case, supply, aux cable | Later; not bought |
+| Optional: Rabbit R1 | A Rabbit R1 you already have | After step 2; can stand in for step 6's hardware. Flashing may be one-way, so read its warnings first |
 
 ## The steps
 
 ### 1. Build the hub
 
-Install Home Assistant OS on the Pi 5, finish first-time setup over Ethernet, then move the hub to Wi-Fi and give it a fixed address on your router. You finish with a headless hub at `http://penguinfrog.local`, reachable from any browser or the Home Assistant app, and a first backup.
+Install Home Assistant OS on the Pi 5, finish first-time setup over Ethernet, then move the hub to Wi-Fi, give it a fixed address on your router, and name it. You finish with a headless hub at `http://penguinfrog.local`, reachable from any browser or the Home Assistant app, with automatic backups on and a copy kept off the Pi.
 
 [Detailed steps](steps/1-hub.md)
 
 ### 2. Add voice at the hub
 
-Install Speech-to-Phrase and Piper and test commands by typing. When the ReSpeaker Lite arrives, plug it into the Pi, connect your speaker to its 3.5 mm jack, and install the Assist Satellite app so the hub listens for the wake word. You finish able to say "Okay Nabu, what time is it?" and hear the answer.
+Add the OHF-Voice app repository, install Speech-to-Phrase and Piper, and test commands by typing. When the ReSpeaker Lite arrives, plug it into the Pi, connect your speaker to its 3.5 mm jack, and install the Assist Satellite app so the hub listens for the wake word. You finish able to say "Okay Nabu, what time is it?" and hear the answer.
 
 [Detailed steps](steps/2-voice.md)
 
 ### 3. Set up the frame
 
-Install HACS and the community BLOOMIN8 Pull integration, choose a folder of prepared pictures, then point the frame at the hub and set its wake schedule. You finish with the frame changing pictures on its own, and its battery level showing in Home Assistant.
+Add the community BLOOMIN8 Pull integration through the Marketplace (formerly HACS), list the frame by its device ID in `configuration.yaml`, fill a folder with a few prepared pictures, then point the frame at the hub and set its wake schedule. Once that works, feed the folder from a Google Photos album, so adding a picture to the album puts it on the frame. You finish with the frame changing pictures on its own, and its battery level showing in Home Assistant.
 
 [Detailed steps](steps/3-frame.md)
 
 ### 4. Set up light control
 
-Confirm the lights' remote is infrared, flash ESPHome onto the AtomS3 Lite, find the remote's codes, and turn them into a light in Home Assistant. You finish able to switch the lights from the dashboard and, with step 2 done, by voice.
+Confirm the lights' remote is infrared and count its keys, then flash ESPHome onto the AtomS3 Lite. If the remote matches a layout Home Assistant's LED Infrared integration knows, that integration makes the light with no codes to find. If not, find the remote's codes and wrap them in a template light. You finish able to switch the lights from the dashboard and, with step 2 done, by voice.
 
 [Detailed steps](steps/4-lights.md)
 
 ### 5. Add free-form voice
 
-Install Whisper and route only unrecognised commands to it, through a community fallback gateway or a second wake word. You finish with fast fixed commands and slower free-form ones, such as reminders.
+Install the Whisper app, whose default English model is now a fast Parakeet-based one, and measure it on the Pi. Then pick the simplest setup that works: that engine alone, two wake words (one per engine), or a community fallback gateway. You finish able to say free-form things, such as shopping list items and named timers.
 
 [Detailed steps](steps/5-whisper.md)
 
 ### 6. Add a second-room satellite (later)
 
-Build a ReSpeaker Lite with a XIAO ESP32S3, flash its I2S firmware and ESPHome, and add it to Home Assistant over Wi-Fi. You finish able to give commands from another room or floor.
+Choose the hardware first: a Rabbit R1 you already have, Home Assistant Voice Preview Edition, or the ReSpeaker Lite with XIAO build. The page's steps cover the build: flash its I2S firmware and ESPHome, and add it to Home Assistant over Wi-Fi. You finish able to give commands from another room or floor.
 
 [Detailed steps](steps/6-satellite.md)
 
 ## Optional: uses for the Rabbit R1
 
-A spare Rabbit R1, flashed to plain Android, can serve as the second-room voice satellite, a small dashboard, or a hand-held voice remote. As a satellite it can replace the hardware in step 6, so try it before ordering the ReSpeaker Lite with XIAO.
+A spare Rabbit R1, flashed to plain Android, can serve as the second-room voice satellite, a small dashboard, or a hand-held voice remote. As a satellite it can replace the hardware in step 6, so try it before ordering anything. Read the page's backup and rollback warnings first: flashing may be one-way on newer R1 firmware.
 
 [Detailed steps](steps/optional-rabbit-r1.md)
 
 ## Habits that help
 
-- **Take a backup** (Settings > System > Backups) before each step and download it to your computer.
+- **Take a backup** (Settings > System > Backups) before each step. Step 1 turns on automatic backups too. Keep the emergency kit safe: backups are encrypted, and its key is the only way to restore one.
 - **Test by typing first.** If a typed command works but a spoken one doesn't, the problem is the mic or satellite, not Home Assistant.
 - **Keep the [parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) current** as things arrive: tick the Ordered column and put in what you paid.
