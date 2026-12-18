@@ -14,6 +14,7 @@ This is the main repository for the project. It holds the documentation now, and
 ## Start here
 
 - **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages (plus an optional page on using a Rabbit R1)
+- [Home Assistant quickstart](docs/home-assistant-quickstart.md): the Home Assistant concepts the steps rely on, and where to change voice settings
 - [Design](docs/design.md): components, decisions, how it works, options dropped and open questions
 - [Parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (Claude Sheet): parts, what was paid, sources and notes. Edit it there
 
@@ -24,6 +25,7 @@ CLAUDE.md             guidance for Claude when working in this repo
 docs/
   guide.md            main build guide
   design.md           design and decisions
+  home-assistant-quickstart.md  Home Assistant concepts for this project
   steps/
     1-hub.md          Home Assistant OS on the Pi 5
     2-voice.md        voice at the hub
