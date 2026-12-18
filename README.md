@@ -7,7 +7,7 @@ A Raspberry Pi 5 running Home Assistant that:
 - serves pictures to a battery-powered BLOOMIN8 13.3" color e-ink frame, which wakes on a schedule and pulls them over Wi-Fi
 - switches remote-controlled lights through an ESPHome IR blaster
 
-Everything runs on the home network, with no cloud service.
+Voice and light control run on the home network, with no cloud service. The frame's pictures come from a Google Photos album, which the hub fetches over the internet.
 
 This is the main repository for the project. It holds the documentation now, and will hold any custom code or plugins the project needs.
 

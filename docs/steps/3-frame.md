@@ -4,7 +4,7 @@
 
 **Goal:** the frame wakes on a schedule, fetches a picture from the hub, and shows it, with its battery level visible in Home Assistant.
 
-**Checked:** against the BLOOMIN8 Pull 0.2.3 README, the vendor's Schedule Pull API document (last updated 2025-12-22), the BLOOMIN8 product page, and the Home Assistant 2026.12 docs (Marketplace, HTTP), on 18 Dec 2026. Nothing here has been run on the real frame or hub.
+**Checked:** against the BLOOMIN8 Pull 0.2.3 README, the vendor's Schedule Pull API document (last updated 2025-12-22), the BLOOMIN8 product page, the Home Assistant 2026.12 docs (Marketplace, HTTP, Google Photos), Google's Photos API docs and the Album Slideshow 1.19.1 docs, on 18 Dec 2026. Nothing here has been run on the real frame or hub.
 
 ## Concepts
 
@@ -54,7 +54,7 @@ The hub never contacts the frame. Changing the picture on the hub takes effect a
 | Decision | Picked | Alternatives | Why |
 | --- | --- | --- | --- |
 | How the frame gets pictures | [BLOOMIN8 Pull](https://github.com/fwmone/bloomin8_pull) (community, YAML, pull) | The vendor's [integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component) (v1.7.0, push, has a setup screen, in the HACS default list) | The frame sleeps between scheduled wakes, so battery life is best. The vendor's integration sends commands, so the frame must be awake. Its README says polling can keep the device awake and a low Max Idle Time causes "more frequent wake-ups", and it offers a Bluetooth wake. It is better for showing a picture right now, managing galleries and playlists, or sending a picture on demand. It doesn't implement pull itself and lists BLOOMIN8 Pull as a community project |
-| Where pictures come from | A folder you copy into | **Immich** with the author's [sync script](https://github.com/fwmone/home-assistant-gists) (it syncs favorites; the script was not read for this page). **Google Photos**: not workable | Start with a folder: no server to run. Home Assistant has a core [Immich integration](https://www.home-assistant.io/integrations/immich/) for browsing albums, but it doesn't copy files to a folder, so you need a script for that. Google Photos: Google's [update notice](https://developers.google.com/photos/support/updates) says "You can now only list, search, and retrieve albums and media items that were created by your app." since 31 Mar 2025, and the Home Assistant [page](https://www.home-assistant.io/integrations/google_photos/) says it "does not give Home Assistant access to your entire Google Photos library" |
+| Where pictures come from | **A Google Photos album**, read through its shared link by [Album Slideshow](https://github.com/eyalgal/album_slideshow) (community, version 1.19.1). This is the owner's requirement: add a picture to the album and it joins the rotation. Use a folder you copy into for the first test only | Google's [Ambient API](https://developers.google.com/photos/ambient/guides/get-started) (official, made for photo frames, but needs a script written for this project). Google's Picker API (you pick pictures by hand each time). **Immich** with the author's [sync script](https://github.com/fwmone/home-assistant-gists) (it syncs favorites; the script was not read for this page) | The obvious route is closed: Google's [update notice](https://developers.google.com/photos/support/updates) says "You can now only list, search, and retrieve albums and media items that were created by your app." since 31 Mar 2025, and the Home Assistant [Google Photos page](https://www.home-assistant.io/integrations/google_photos/) says it "does not give Home Assistant access to your entire Google Photos library". Two routes still read an album you add to. The shared link works today with an integration that is already written, so try it first. Its costs: anyone with the link can see the album, and it "relies on Google's public web endpoints", so it can break until the integration is updated. The Ambient API is the documented route, kept as the fallback because nothing ready-made uses it. See [section 7](#7-feed-the-folder-from-a-google-photos-album) |
 | How to prepare pictures | By hand to start | The author's [eink-optimize](https://github.com/fwmone/eink-optimize) service (Node.js, Docker or systemd) | By hand is fine for a handful. For a whole album, eink-optimize resizes and adjusts in one step. Its settings for this frame: `outW 1200, outH 1600, fit cover, gamma 0.85, saturation 1.15, lift 13, liftThreshold 90`. It's the author's own taste, not a vendor figure |
 
 ## Steps
@@ -168,10 +168,48 @@ For a device named `Hall`, the README says the integration creates these three e
 - `binary_sensor.bloomin8_pull_<name>_last_pull_success` shows whether the last picture was shown successfully. Its attributes include `last_seen`, `last_image_url` and `device_id`.
 - `switch.bloomin8_pull_<name>_pull_enabled` pauses picture changes, for example while you're away.
 
+### 7. Feed the folder from a Google Photos album
+
+Do this after the frame works with pictures you copied by hand. None of it has been run, and the link from the album to the folder is this project's own idea, not a published recipe. Treat the first picture as a test.
+
+1. In Google Photos, make an album for the frame and turn on link sharing for it. **Anyone who has the link can see the album.** Treat the link like a password: put only pictures you'd be happy to share in it, and never paste the link into this repository.
+2. In **Settings > Marketplace**, install [Album Slideshow](https://github.com/eyalgal/album_slideshow), restart, then add it under **Settings > Devices & services > Add Integration** and paste the link. It makes a camera entity that shows one picture from the album at a time.
+3. Set the slideshow's entities for the frame: **Aspect ratio** `3:4`, **Fill mode** `cover`, **Orientation mismatch** `single`, **Max resolution** `1440p` (the short edge, so above the 1200 the frame needs), and turn **Pause slideshow** on so the picture only changes when the automation says. **Album refresh** is 24 hours by default; lower it if new pictures should appear sooner.
+4. Add an automation that runs a few minutes before each wake hour. It moves to the next picture and saves it to a file:
+
+   ```yaml
+   automation:
+     - alias: Frame picture from the Google Photos album
+       triggers:
+         - trigger: time
+           at: ["05:50:00", "17:50:00"]      # before the 6 and 18 wake hours
+       actions:
+         - action: album_slideshow.next_slide
+           data:
+             entry_id: <slideshow entry ID>   # the camera's entry_id attribute
+         - delay: "00:00:30"
+         - action: camera.snapshot
+           target:
+             entity_id: camera.<your slideshow camera>
+           data:
+             filename: /media/frame-incoming/album.jpg   # outside the folder BLOOMIN8 Pull serves
+   ```
+
+5. Prepare that file the same way as any other picture (section 4) and save the result in `/media/bloomin8/portrait/`, replacing the one before. What does the preparation on the hub is still open: [eink-optimize](https://github.com/fwmone/eink-optimize) is the candidate.
+
+Check these with the first picture:
+
+- Whether the snapshot is a baseline JPEG, and what its pixel size is. The frame needs the size you settled on in section 4.
+- Whether BLOOMIN8 Pull and the frame show a new picture when the file is replaced under the same name. If not, save under a new name each time and delete the old file.
+- How long a picture takes to appear after you add it to the album. It can't be faster than the album refresh plus the wait for the next wake.
+
+If the shared link stops working, or you don't want a link-shared album, the fallback is Google's [Ambient API](https://developers.google.com/photos/ambient/guides/get-started). You enable it in your own Google Cloud project, sign in once with a code, and choose the album in the Google Photos app. A script on the hub then lists the pictures and downloads each at the size it asks for. That script doesn't exist yet and would live in this repo under `scripts/`. Not confirmed: whether a personal project that Google hasn't verified can keep using the API without signing in again every week.
+
 ## Done when
 
 - [ ] The frame shows a picture from the hub's folder
 - [ ] The picture changes at the next scheduled wake
+- [ ] A picture added to the Google Photos album reaches the frame with no copying by hand
 - [ ] The battery sensor has a value
 - [ ] A backup is taken
 
@@ -206,4 +244,7 @@ For a device named `Hall`, the README says the integration creates these three e
 - [eink-optimize](https://github.com/fwmone/eink-optimize)
 - [Home Assistant: Marketplace](https://www.home-assistant.io/integrations/marketplace/) (custom repositories, connecting GitHub) · [HACS and the Marketplace](https://www.hacs.xyz/docs/marketplace/)
 - [Home Assistant HTTP integration](https://www.home-assistant.io/integrations/http/) (`/local/`)
-- [Immich integration](https://www.home-assistant.io/integrations/immich/) · [Google Photos integration](https://www.home-assistant.io/integrations/google_photos/) · [Google Photos API updates](https://developers.google.com/photos/support/updates)
+- [Immich integration](https://www.home-assistant.io/integrations/immich/) · [Google Photos integration](https://www.home-assistant.io/integrations/google_photos/) (upload only) · [Google Photos API updates](https://developers.google.com/photos/support/updates)
+- [Album Slideshow](https://github.com/eyalgal/album_slideshow): [provider setup](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md#google-photos) (shared album links, limits) and [reference](https://github.com/eyalgal/album_slideshow/blob/main/docs/reference.md) (settings, actions)
+- [Google Photos Ambient API](https://developers.google.com/photos/ambient/guides/get-started) · [configuring an app for it](https://developers.google.com/photos/ambient/guides/configure-your-app)
+- [Home Assistant: camera snapshot action](https://www.home-assistant.io/integrations/camera/)

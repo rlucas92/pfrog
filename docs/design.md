@@ -2,7 +2,7 @@
 
 Last updated 18 Dec 2026, after a review of every page against the current Home Assistant (2026.12) and ESPHome (2026.12.1) docs. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (a Claude Sheet).
 
-A Raspberry Pi 5 hub runs Home Assistant. It answers voice commands spoken at the hub, controls the lights by infrared, and holds the picture for a battery-powered BLOOMIN8 e-ink frame. The frame wakes on a schedule and fetches that picture over home Wi-Fi. Everything stays on the home network, with no cloud service.
+A Raspberry Pi 5 hub runs Home Assistant. It answers voice commands spoken at the hub, controls the lights by infrared, and holds the picture for a battery-powered BLOOMIN8 e-ink frame. The frame wakes on a schedule and fetches that picture over home Wi-Fi. Voice and light control stay on the home network, with no cloud service. The one exception is the frame's pictures: they come from a Google Photos album, which the hub fetches over the internet.
 
 ## At a glance
 
@@ -37,6 +37,7 @@ flowchart LR
 ## Decisions
 
 - **Frame:** BLOOMIN8 13.3" keeps its stock firmware and uses scheduled pull: it wakes, asks the hub for a picture, downloads it, and sleeps until the next wake time the hub gives it. The community BLOOMIN8 Pull integration answers it. BLOOMIN8's own integration pushes pictures instead, which needs the frame awake, so it costs battery.
+- **Pictures:** a requirement from the owner: adding a picture to a Google Photos album puts it in the frame's rotation, with no copying by hand. Google's Library API can no longer read albums, so the hub reads the album another way: through its shared link, or through Google's Ambient API. Which one is an open question below. A folder you copy into is only for the first test.
 - **Hub:** Raspberry Pi 5 (8 GB), headless, on Wi-Fi after first-time setup over Ethernet. It's named `penguinfrog`, so its address is `http://penguinfrog.local`. There is no port to add or change: Home Assistant OS has served on port 80 by default since 2026.8. The 8 GB model leaves room to run a second speech engine next to Speech-to-Phrase.
 - **Hub audio:** a ReSpeaker Lite **USB version** plugged into the Pi, with the existing powered speaker on its 3.5 mm jack by aux cable. Because the board drives the speaker, its echo cancellation can hear the replies. Not Bluetooth: Home Assistant OS doesn't support Bluetooth audio. The USB version ships with USB firmware and needs no soldering.
 - **Speech:** Speech-to-Phrase first, because it answers known commands in a fraction of a second and ignores everything else. An open-ended engine comes later for free-form speech, such as shopping list items and timer names. That engine is the Whisper app, whose default for English is no longer Whisper: it is Fluid Speech Pro, a Parakeet-based model that the app's docs put at about 0.35 s per command on a Pi 5. If that holds on this hub, it may be fast enough to use by itself. So [step 5](steps/5-whisper.md) measures first, then picks, in order of preference: one engine, two wake words (one per engine), or the community fallback gateway. Piper speaks the replies.
@@ -54,7 +55,7 @@ sequenceDiagram
     participant You
     participant Hub as Hub (Home Assistant)
     participant Frame as BLOOMIN8 frame
-    You->>Hub: Add prepared pictures to the hub's folder
+    You->>Hub: Add a picture to the Google Photos album.<br/>The hub fetches and prepares it
     Note over Hub: Nothing reaches the frame yet.
     Frame->>Hub: Scheduled wake: "what should I show?"
     Note over Hub: Picks a picture at random,<br/>skipping recent ones
@@ -104,14 +105,16 @@ flowchart LR
 - **Home Assistant Voice Preview Edition as the hub's mic and speaker:** a finished device that needs no app on the hub. Not chosen because the ReSpeaker Lite was already ordered and it reuses your speaker. It is the fallback if the experimental Assist Satellite app proves unreliable, and a candidate for the second room.
 - **wyoming-satellite and the Assist Microphone app:** the earlier ways to use a mic on the hub. Both are retired in favor of the Assist Satellite app.
 - **BLOOMIN8's own Home Assistant integration:** it pushes pictures to the frame, so the frame must be awake, which means waking it over Bluetooth or keeping it awake. That costs battery. It could still be added later for showing a picture on demand.
-- **Google Photos as the picture source:** since 31 Mar 2025, Google's Photos API only returns pictures an app uploaded itself, so Home Assistant can't read your existing albums.
+- **Google's Library API, and Home Assistant's Google Photos integration, as the way to read the album:** since 31 Mar 2025 the Library API only returns pictures an app uploaded itself (Google's [update notice](https://developers.google.com/photos/support/updates)), and the Home Assistant integration only uploads. Google Photos is still the picture source, by another route (see Pictures under Decisions).
+- **Google's Picker API for the album:** you choose the pictures by hand in a Google screen each time, so adding to the album would not be enough.
 
 ## Open questions
 
 - [ ] **Remote type:** confirm the lights' remote is IR, not 433 MHz radio (phone camera test, step 4).
 - [ ] **Remote layout:** does the lights' remote match one of the LED Infrared layouts (10, 13, 21, 24, 40 or 44 keys)? If not, capture its codes with an M5Stack Unit IR (U002) plugged into the AtomS3 Lite (step 4).
 - [ ] **IR on the AtomS3 Lite:** M5Stack gives no range for its IR LED, and ESPHome's infrared component is marked experimental and untried on this board. Test both from where the board will live (step 4).
-- [ ] **Picture source:** a folder on the hub that you copy pictures into, or albums synced from Immich. Google Photos is ruled out (see the dropped options).
+- [ ] **How the hub reads the Google Photos album:** two routes, neither tried. (1) Share the album by link and read it with the community [Album Slideshow](https://github.com/eyalgal/album_slideshow) integration, which turns it into a camera entity; an automation saves the current picture to a file before each wake. It needs no Google sign-in, but anyone with the link can see the album, and it relies on Google web pages that are not a documented API, so it can break. (2) Google's [Ambient API](https://developers.google.com/photos/ambient/guides/get-started), the official route for photo frames: you sign in once, choose the album in the Google Photos app, and a script on the hub lists and downloads the pictures at the size you ask for. No Home Assistant integration for it was found, so it means writing that script in this repo, and it is not confirmed that a personal, unverified Google Cloud project can keep using it. Try route 1 first (step 3).
+- [ ] **From album picture to frame picture:** whether a camera snapshot is a baseline JPEG, what pixel size it has, and whether BLOOMIN8 Pull and the frame pick up a file that is replaced under the same name. Test with one picture (step 3).
 - [ ] **Picture size and orientation:** BLOOMIN8 lists the panel as 1200 x 1600, and its pull API document says to store every picture at that size in portrait pixels, rotating a landscape one. The BLOOMIN8 Pull README no longer gives a size. Test one portrait and one landscape picture before preparing an album (step 3).
 - [ ] **Picture preparation:** how to resize to that size and boost color for the Spectra 6 panel. The BLOOMIN8 Pull author's eink-optimize settings are a starting point, untried here. Files must be baseline JPEGs, not progressive.
 - [ ] **Sync button:** unconfirmed whether the frame's button triggers an immediate check-in.
@@ -128,6 +131,7 @@ flowchart LR
 - [Parts list (Claude Sheet)](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq)
 - [Raspberry Pi 5 product brief](https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-008348-DS-10-raspberry-pi-5-product-brief.pdf)
 - [BLOOMIN8 E-Ink Canvas 13.3" product page](https://bloomin8.com/products/bloomin8-eink-canvas)
+- [Google Photos API updates](https://developers.google.com/photos/support/updates) · [Google Photos Ambient API](https://developers.google.com/photos/ambient/guides/get-started) · [Album Slideshow](https://github.com/eyalgal/album_slideshow) (community)
 - [ReSpeaker Lite getting started (Seeed wiki)](https://wiki.seeedstudio.com/reSpeaker_usb_v3/)
 - [M5Stack AtomS3 Lite docs](https://docs.m5stack.com/en/core/AtomS3-Lite)
 - [Home Assistant: fully local voice assistant](https://www.home-assistant.io/voice_control/voice_remote_local_assistant/)

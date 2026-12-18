@@ -4,7 +4,7 @@ Guidance for Claude when working in this repository.
 
 ## What this repo is
 
-pfrog (Penguin Frog) is a home hub: a Raspberry Pi 5 running Home Assistant OS that answers local voice commands, serves pictures to a battery-powered BLOOMIN8 13.3" color e-ink frame, and switches IR-controlled lights through an ESPHome board. Everything stays on the home network.
+pfrog (Penguin Frog) is a home hub: a Raspberry Pi 5 running Home Assistant OS that answers local voice commands, serves pictures to a battery-powered BLOOMIN8 13.3" color e-ink frame, and switches IR-controlled lights through an ESPHome board. Voice and light control stay on the home network; the frame's pictures come from a Google Photos album.
 
 This is the main repository for everything related to the project: the documentation, and any custom code or plugins the project needs (for example a Home Assistant integration, an ESPHome device configuration, or a script that prepares pictures for the frame).
 
