@@ -11,7 +11,7 @@
 | M5Stack AtomS3 Lite (C124) | Tiny ESP32-S3 board with Wi-Fi and a built-in IR LED. Sends codes only; can't learn them | [AtomS3 Lite docs](https://docs.m5stack.com/en/core/AtomS3-Lite) |
 | USB-C cable and a spare phone charger | To flash it, then to power it near the lights. USB is power only; the board talks to Home Assistant over Wi-Fi | |
 | The lights' remote | To check it's IR, and to identify its codes | |
-| Optional: M5Stack Unit IR (U002) | Only if the codes can't be found online. Plugs into the AtomS3 Lite's Grove port with the included cable, no wiring. $3.95 at [Electromaker](https://www.electromaker.io/shop/product/mini-infrared-unit) (listed as "A Pair Of Infrared Photoelectric Sensors From The M5go Kit Family", 14 in stock on 7 Dec 2026). One is enough for all boards | [Unit IR docs](https://docs.m5stack.com/en/unit/ir), [ESPHome guide](https://docs.m5stack.com/en/homeassistant/components/sensor/unit_ir) |
+| Optional: M5Stack Unit IR (U002) | Only if the codes can't be found online. Plugs into the AtomS3 Lite's Grove port with the included cable, no wiring. $3.95 at [Electromaker](https://www.electromaker.io/shop/product/mini-infrared-unit) (listed as "A Pair Of Infrared Photoelectric Sensors From The M5go Kit Family", 14 in stock on 7 Dec 2026). One is enough for all boards | [Unit IR docs](https://docs.m5stack.com/en/unit/Unit_IR), [ESPHome guide](https://docs.m5stack.com/en/homeassistant/components/sensor/unit_ir) |
 | Cheaper alternative: bare IR receiver (TSOP38238 or VS1838B) | About $1-2, but needs jumper wires to the board's 3.3V, GND and a spare GPIO. Power it from 3.3V, not 5V, to keep the signal safe for the ESP32 | |
 
 ## How it works
@@ -110,7 +110,7 @@ Boards that send the same codes can share one configuration through ESPHome pack
 ## References
 
 - [AtomS3 Lite docs](https://docs.m5stack.com/en/core/AtomS3-Lite)
-- [Unit IR docs](https://docs.m5stack.com/en/unit/ir) · [Unit IR ESPHome notes (M5Stack)](https://docs.m5stack.com/en/homeassistant/components/sensor/unit_ir)
+- [Unit IR docs](https://docs.m5stack.com/en/unit/Unit_IR) · [Unit IR ESPHome notes (M5Stack)](https://docs.m5stack.com/en/homeassistant/components/sensor/unit_ir)
 - [ESPHome: Remote Transmitter](https://esphome.io/components/remote_transmitter/)
 - [ESPHome: Remote Receiver](https://esphome.io/components/remote_receiver/)
 - [ESPHome: Setting up IR devices](https://esphome.io/guides/setting_up_rmt_devices/)

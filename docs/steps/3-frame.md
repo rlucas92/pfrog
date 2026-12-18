@@ -8,7 +8,7 @@
 
 | Item | Notes | Spec / docs |
 | --- | --- | --- |
-| BLOOMIN8 E-Ink Canvas 13.3" (1st Gen) | 1200 x 1600 six-color (Spectra 6) e-ink, 10,000 mAh battery, 2.4 GHz Wi-Fi | [Product page](https://www.bloomin8.com/product/einkcanvas133) |
+| BLOOMIN8 E-Ink Canvas 13.3" (1st Gen) | 1200 x 1600 six-color (Spectra 6) e-ink, 10,000 mAh battery, 2.4 GHz Wi-Fi | [Product page](https://bloomin8.com/products/bloomin8-eink-canvas) |
 | USB-C charger | To charge the frame before setup | |
 | BLOOMIN8 phone app | To wake the frame and join it to Wi-Fi | |
 | A GitHub account | HACS uses it to download community integrations | |

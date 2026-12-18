@@ -10,7 +10,7 @@
 
 | Item | Notes | Spec / docs |
 | --- | --- | --- |
-| Raspberry Pi 5, 8 GB | The hub | [Product brief](https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf) · [Documentation](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) |
+| Raspberry Pi 5, 8 GB | The hub | [Product brief](https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-008348-DS-10-raspberry-pi-5-product-brief.pdf) · [Documentation](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) |
 | Official 27 W USB-C power supply | Phone chargers may not give the Pi enough power | [Product page](https://www.raspberrypi.com/products/27w-power-supply/) |
 | Active Cooler and case | The hub runs around the clock. Fit the cooler before the case | [Active Cooler](https://www.raspberrypi.com/products/active-cooler/) |
 | 64 GB high-endurance microSD card | Holds Home Assistant OS | |
@@ -62,7 +62,7 @@ flowchart LR
 
 1. Go to **Settings > System > Network**, open the `wlan0` tab, search for your network and join it.
 2. Reload the page, unplug the Ethernet cable, and check it still loads.
-3. In your router, reserve the hub's Wi-Fi address (a DHCP reservation), so the frame and other devices can always find it. Note the address here: `_192.168.1.163__`.
+3. In your router, reserve the hub's Wi-Fi address (a DHCP reservation), so the frame and other devices can always find it. Note the address here: `__________`.
 
 The frame only uses 2.4 GHz Wi-Fi. If your router has separate 2.4 and 5 GHz network names, the hub and frame just need to be on the same home network.
 

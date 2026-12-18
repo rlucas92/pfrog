@@ -30,10 +30,10 @@ flowchart LR
 
 | Use | What it does | Needs |
 | --- | --- | --- |
-| **Second-room voice satellite** | Install the [Ava](https://github.com/brownard/Ava) app. Home Assistant sees the R1 as an ESPHome voice satellite with on-device wake word, the same as the ReSpeaker build in [step 6](6-satellite.md) | Android 8 or later (the [Ava Pro](https://github.com/knoop7/Ava) fork supports Android 5 and up), Wi-Fi in that room, optionally your speaker paired over Bluetooth |
+| **Second-room voice satellite** | Install the [Ava](https://github.com/brownard/Ava) app. Home Assistant sees the R1 as an ESPHome voice satellite with on-device wake word, the same as the ReSpeaker build in [step 6](6-satellite.md) | Android 8 or later (the [Ava Pro](https://github.com/knoop7/Ava-Pro) fork supports Android 5 and up), Wi-Fi in that room, optionally your speaker paired over Bluetooth |
 | **Small dashboard and remote** | Install the Home Assistant Companion app for touch control of the lights and frame, and to show the time and weather | Steps 1, 3 and 4 for something to control |
 | **Hand-held voice remote** | Set Home Assistant Assist as the default assistant in the Companion app and talk to it from anywhere in the house, by wake word or button | Step 2's speech engines |
-| **Bluetooth proxy** | [Ava Pro](https://github.com/knoop7/Ava) can forward Bluetooth devices, such as sensors, to Home Assistant from wherever the R1 sits | Only if you add Bluetooth devices later |
+| **Bluetooth proxy** | [Ava Pro](https://github.com/knoop7/Ava-Pro) can forward Bluetooth devices, such as sensors, to Home Assistant from wherever the R1 sits | Only if you add Bluetooth devices later |
 
 The satellite use is the most useful, and it can replace buying hardware for step 6. Try it before ordering the ReSpeaker Lite with XIAO.
 
@@ -63,5 +63,5 @@ The satellite use is the most useful, and it can replace buying hardware for ste
 ## References
 
 - [R1 Escape](https://github.com/RabbitHoleEscapeR1/r1_escape) · [rollback guide](https://gist.github.com/taichikuji/6c0254e013b07b71eaf9ce42ae343fc2)
-- [Ava](https://github.com/brownard/Ava) · [Ava Pro fork](https://github.com/knoop7/Ava)
+- [Ava](https://github.com/brownard/Ava) · [Ava Pro fork](https://github.com/knoop7/Ava-Pro)
 - [Home Assistant: Assist on Android](https://www.home-assistant.io/voice_control/android/)

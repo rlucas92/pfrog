@@ -47,7 +47,7 @@ flowchart LR
 | Device | A physical or logical unit that groups entities | The AtomS3 Lite, the voice satellite, the frame | [Concepts](https://www.home-assistant.io/getting-started/concepts-terminology/) |
 | Entity | One thing Home Assistant tracks or controls, with a state | A battery sensor, a light, a button that sends one IR code | [Entities and domains](https://www.home-assistant.io/docs/configuration/entities_domains/) |
 | State and attributes | The entity's current value as text, plus a dictionary of extra data | `on`, `87`, a timestamp; attributes such as the unit or friendly name | [State objects](https://www.home-assistant.io/docs/configuration/state_object/) |
-| Action | Something Home Assistant can do, named `domain.name`, with a target and data | `light.turn_on`, `button.press`, `assist_satellite.announce` | [Performing actions](https://www.home-assistant.io/docs/scripts/perform-actions/) |
+| Action | Something Home Assistant can do, named `domain.name`, with a target and data | `light.turn_on`, `button.press`, `assist_satellite.announce` | [Performing actions](https://www.home-assistant.io/docs/automation/action/) |
 | Area, floor, label | Ways to group devices and entities. Areas are rooms. Voice commands use them ("turn on the living room lights") | The area you give each IR board and satellite | [Concepts](https://www.home-assistant.io/getting-started/concepts-terminology/) |
 | Automation | Steps that run by themselves: a trigger, optional conditions, then actions | A custom voice command (see below) | [Automation basics](https://www.home-assistant.io/docs/automation/basics/) |
 | Script | A saved list of steps with no trigger. You run it yourself, or an automation does | Not used yet | [Concepts](https://www.home-assistant.io/getting-started/concepts-terminology/) |
@@ -270,7 +270,7 @@ For the engineer in you:
 
 - [Architecture: the big picture](https://contributors.home-assistant.io/architecture/big-picture/) and [the core](https://contributors.home-assistant.io/architecture/core/): the event loop, state machine, event bus and action registry
 - [Assist pipelines](https://contributors.home-assistant.io/core/internals/assist-pipelines/): the pipeline stages and the events each one emits
-- [Built-in intents](https://contributors.home-assistant.io/core/internals/built-in-intents/) and the [sentence definitions](https://github.com/home-assistant/intents/tree/main/sentences): exactly what Assist understands out of the box
+- [Built-in intents](https://contributors.home-assistant.io/core/internals/built-in-intents/) and the [sentence definitions](https://github.com/OHF-Voice/intents/tree/main/sentences): exactly what Assist understands out of the box
 - [Creating an integration](https://contributors.home-assistant.io/core/integrations/create/) and [the entity class](https://contributors.home-assistant.io/core/entities/entity-class/): for when this repository grows its own integration
 
 Reference, when you need it:
