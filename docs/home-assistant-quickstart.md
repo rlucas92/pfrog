@@ -10,7 +10,7 @@ It was written from the documentation and checked against the Home Assistant 202
 
 Home Assistant is an event-driven application built around three pieces:
 
-- **A state machine.** A key-value store with one record per entity: `sensor.bloomin8_battery` is `87`, `light.living_room_lights` is `on`.
+- **A state machine.** A key-value store with one record per entity: `sensor.bloomin8_pull_hall_battery` is `87`, `light.living_room_lights` is `on`.
 - **Actions.** Named procedures you can call, such as `light.turn_on`. Think of them as the write API.
 - **An event bus.** Every state change fires an event. Automations subscribe to those events.
 
@@ -60,10 +60,10 @@ flowchart LR
 
 Yes, entities are the central idea. Almost everything you see or control is one, and the rest of the system is built on them.
 
-- **The ID has two parts:** `domain.object_id`. In `sensor.bloomin8_battery`, `sensor` is the domain (the entity type) and `bloomin8_battery` is the object ID. Renaming an entity in the interface doesn't change its ID.
+- **The ID has two parts:** `domain.object_id`. In `sensor.bloomin8_pull_hall_battery`, `sensor` is the domain (the entity type) and `bloomin8_pull_hall_battery` is the object ID. Renaming an entity in the interface doesn't change its ID.
 - **The domain decides what you can do with it.** A `sensor` is read-only. A `light` accepts `light.turn_on`. A `button` accepts `button.press`, and its state is the time it was last pressed. A `switch` accepts `switch.turn_on` and `switch.turn_off`.
 - **The state is always text**, even when it looks like a number. Extra data lives in attributes.
-- **An integration creates entities for you.** One device usually brings several. The frame brings `sensor.bloomin8_battery`, `binary_sensor.bloomin8_last_pull_success` and `switch.bloomin8_pull_enabled`.
+- **An integration creates entities for you.** One device usually brings several. A frame named `Hall` in step 3 brings `sensor.bloomin8_pull_hall_battery`, `binary_sensor.bloomin8_pull_hall_last_pull_success` and `switch.bloomin8_pull_hall_pull_enabled`.
 - **Entities can be disabled.** Many integrations create some entities switched off. If your CPU and fan sensors came from [System Monitor](https://www.home-assistant.io/integrations/systemmonitor/), that is why you had to enable them: its docs say all its entities are disabled by default. They list "Processor temperature", "Processor use" and "Fan speed".
 
 To browse them, go to **Settings > Devices & services > Entities**. To see the raw state and attributes of any entity, go to **Settings > Tools > States**.
@@ -103,7 +103,7 @@ The target can be an entity, a device, an area, a floor or a label. Try any acti
 
 ### Interface or YAML
 
-Most things are set up in the interface, and Home Assistant stores them itself. A few are still set in `configuration.yaml`. In this project those are the `http:` port, BLOOMIN8 Pull, the template light, and YAML custom sentences.
+Most things are set up in the interface, and Home Assistant stores them itself. A few are still set in `configuration.yaml`. In this project those are BLOOMIN8 Pull, the template light (if step 4 needs one), and YAML custom sentences. Settings keep moving from the file to the interface: the web port was set there until 2026.8, and is now under **Settings > System > Network**.
 
 - Edit the file with the **File editor** or **Studio Code Server** app.
 - Keep secrets out of it: write `access_token: !secret bloomin8_pull_token` and put the value in `secrets.yaml`. See [storing secrets](https://www.home-assistant.io/docs/configuration/secrets/).
@@ -138,7 +138,9 @@ flowchart TD
 
 ### The light, end to end
 
-Step 4 builds the light in two layers, because the board only knows how to send codes.
+Step 4 has two routes to a light. If the remote matches a layout that Home Assistant's [LED Infrared](https://www.home-assistant.io/integrations/led_infrared/) integration knows, the board is set up as an infrared emitter (an entity other integrations send through), and that integration creates the light for you. There is nothing more to write.
+
+For any other remote, step 4 builds the light in two layers, because the board only knows how to send codes. The rest of this section, and the diagram above, describe that route.
 
 1. **ESPHome on the AtomS3 Lite** defines one button per remote key. The ESPHome integration keeps a connection open to the board, and each button appears in Home Assistant as a `button` entity.
 2. **A template light** in Home Assistant wraps the on and off buttons, so the rest of the system sees a `light`. It shows as a light on the dashboard, and "turn on the living room lights" works by voice.
@@ -149,6 +151,7 @@ A sketch of the second layer. The entity IDs are examples: copy the real ones fr
 template:
   - light:
       - name: "Living room lights"
+        unique_id: living_room_lights
         turn_on:
           - action: button.press
             target:
@@ -159,7 +162,7 @@ template:
               entity_id: button.ir_living_room_lights_off
 ```
 
-With no `state` template the light is optimistic: Home Assistant assumes the last command worked, since IR gives no feedback. The [Template integration page](https://www.home-assistant.io/integrations/template/) has the full list of light options.
+The `unique_id` lets you give the light an area and change its settings in the interface. With no `state` template the light is optimistic: Home Assistant assumes the last command worked, since IR gives no feedback. The [Template integration page](https://www.home-assistant.io/integrations/template/) has the full list of light options.
 
 ### The voice pipeline, stage by stage
 
@@ -216,7 +219,7 @@ triggers:
 actions:
   - action: switch.turn_off
     target:
-      entity_id: switch.bloomin8_pull_enabled
+      entity_id: switch.bloomin8_pull_hall_pull_enabled
   - set_conversation_response: "Frame paused"
 ```
 
@@ -224,7 +227,7 @@ In a sentence, `[word]` is optional, `(a|b)` gives alternatives, and `{name}` ca
 
 The second way is a sentence file under `config/custom_sentences/en/` with a matching `intent_script:` entry. Use it when you want a reusable intent with typed slots. See [custom sentences in YAML](https://www.home-assistant.io/voice_control/custom_sentences_yaml/).
 
-**Speech-to-Phrase must learn the sentence too.** The [current app's documentation](https://github.com/OHF-Voice/apps/blob/main/speech-to-phrase/DOCS.md) says it builds its sentences from built-in commands you enable in its web interface, custom sentences you write there, names from Home Assistant, and the sentence triggers in your automations. It re-trains when you save in its web interface. If a new command works typed but not spoken, open the app's web interface and save again. Your installed version may differ from that page, so check the app's own **Documentation** tab.
+**Speech-to-Phrase must learn the sentence too.** This describes version 2 of the app, from the OHF-Voice repository, which step 2 installs. The older version 1 in the built-in store has no web interface. The [current app's documentation](https://github.com/OHF-Voice/apps/blob/main/speech-to-phrase/DOCS.md) says it builds its sentences from built-in commands you enable in its web interface, custom sentences you write there, names from Home Assistant, and the sentence triggers in your automations. It re-trains when you save in its web interface. If a new command works typed but not spoken, open the app's web interface and save again. Your installed version may differ from that page, so check the app's own **Documentation** tab.
 
 Before adding a command, check it isn't already built in. Weather, date and time, timers and lights are. See [built-in sentences](https://www.home-assistant.io/voice_control/builtin_sentences/).
 
@@ -250,10 +253,11 @@ Home Assistant also has a REST API and a WebSocket API over the same states and 
 | Now | Older name | Notes |
 | --- | --- | --- |
 | Action | Service | Renamed in 2024.8. Old YAML uses `service:` |
-| App | Add-on | The docs say "apps, formerly known as add-ons" |
-| **Settings > Tools** | Developer tools | Older posts show it in the sidebar |
-| Marketplace | HACS | The [HACS site](https://www.hacs.xyz/) says HACS is built into Home Assistant as the Marketplace from 2026.11, under **Settings > Marketplace** |
+| App | Add-on | Renamed in 2026.2. The docs say "apps, formerly known as add-ons" |
+| **Settings > Tools** | Developer tools | Moved into Settings in 2026.2 and renamed Tools in 2026.8. Older posts show it in the sidebar |
+| Marketplace | HACS | The [HACS site](https://www.hacs.xyz/) says HACS is built into Home Assistant as the Marketplace from 2026.11, under **Settings > Marketplace**. There is nothing to install: the "Get HACS" app in older guides is only for 2026.10 and earlier |
 | Dashboards | Lovelace | Lovelace was the code name |
+| **Settings > System > Network**, HTTP server | `http:` in `configuration.yaml` | Moved in 2026.8. Home Assistant OS now serves on port 80 by default, so new installs need no `:8123`. An `http:` block in the file is ignored. See the [HTTP integration](https://www.home-assistant.io/integrations/http/) |
 | Assistant | Pipeline, voice assistant | The interface says assistant. The developer docs say pipeline |
 | `contributors.home-assistant.io` | `developers.home-assistant.io` | Old developer-docs links redirect |
 
