@@ -20,6 +20,7 @@ So far it holds documentation only. There is no code, build or test suite yet; s
 | `docs/home-assistant-quickstart.md` | Home Assistant concepts the steps rely on, and where to change voice settings. Carries the date and version it was checked against |
 | `docs/steps/` | One detailed page per step (`1-hub.md` to `6-satellite.md`), plus `optional-*.md` pages |
 | `archive/` | The parts list for the first, dropped design. Leave it as it is |
+| `.claude/skills/idea/` | The `/idea <text>` command, which saves an idea as a GitHub issue labelled `enhancement`, then has a background agent research it and comment on the issue |
 | Code directories | None yet. See [Code and plugins](#code-and-plugins) |
 
 The parts list is a Claude Sheet: https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq. The repo links to it and keeps no copy, so don't add a parts file here.
