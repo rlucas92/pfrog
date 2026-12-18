@@ -78,12 +78,12 @@ Start with a handful of test pictures copied into the folder. How to fill it lon
 ### 5. Point the frame at the hub
 
 1. Wake the frame with the BLOOMIN8 app so it's reachable.
-2. Send the frame its pull settings: the hub's address and port, the token, and the first wake time (in UTC). This is a single web request to the frame, shown here with `curl` from a computer on the same network:
+2. Send the frame its pull settings: the hub's address, the token, and the first wake time (in UTC). This is a single web request to the frame, shown here with `curl` from a computer on the same network:
 
    ```sh
    curl -X PUT "http://<frame address>/upstream/pull_settings" \
      -H "Content-Type: application/json" \
-     -d '{"upstream_on": true, "upstream_url": "http://<hub address>:8123", "token": "<your token>", "cron_time": "2026-12-08T11:00:00Z"}'
+     -d '{"upstream_on": true, "upstream_url": "http://<hub address>", "token": "<your token>", "cron_time": "2026-12-08T11:00:00Z"}'
    ```
 
    Set `cron_time` to a few minutes from now, in UTC. The frame adds the rest of the path itself.

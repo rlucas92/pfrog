@@ -30,7 +30,7 @@ Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as th
 
 ### 1. Build the hub
 
-Install Home Assistant OS on the Pi 5, finish first-time setup over Ethernet, then move the hub to Wi-Fi and give it a fixed address on your router. You finish with a headless hub at `http://homeassistant.local:8123`, reachable from any browser or the Home Assistant app, and a first backup.
+Install Home Assistant OS on the Pi 5, finish first-time setup over Ethernet, then move the hub to Wi-Fi and give it a fixed address on your router. You finish with a headless hub at `http://penguinfrog.local`, reachable from any browser or the Home Assistant app, and a first backup.
 
 [Detailed steps](steps/1-hub.md)
 
