@@ -17,6 +17,7 @@ So far it holds documentation only. There is no code, build or test suite yet; s
 | `README.md` | Short overview and the repo layout |
 | `docs/design.md` | Components, decisions, dropped options, open questions. Carries a "Last updated" date |
 | `docs/guide.md` | The build steps in brief, and the "Where things stand" table |
+| `docs/home-assistant-quickstart.md` | Home Assistant concepts the steps rely on, and where to change voice settings. Carries the date and version it was checked against |
 | `docs/steps/` | One detailed page per step (`1-hub.md` to `6-satellite.md`), plus `optional-*.md` pages |
 | `archive/` | The parts list for the first, dropped design. Leave it as it is |
 | Code directories | None yet. See [Code and plugins](#code-and-plugins) |

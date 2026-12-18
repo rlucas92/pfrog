@@ -1,6 +1,6 @@
 # Build guide
 
-This guide takes the project from a bare Raspberry Pi to a working frame, voice assistant and light control. Each step has its own detailed page with the parts it needs, the steps, and how to know it's done. For the reasoning behind the choices, see [the design](design.md).
+This guide takes the project from a bare Raspberry Pi to a working frame, voice assistant and light control. Each step has its own detailed page with the parts it needs, the steps, and how to know it's done. For the reasoning behind the choices, see [the design](design.md). If Home Assistant is new to you, the [Home Assistant quickstart](home-assistant-quickstart.md) explains the concepts the steps use.
 
 ```mermaid
 flowchart LR
