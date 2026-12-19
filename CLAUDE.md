@@ -10,6 +10,12 @@ This is the main repository for everything related to the project: the documenta
 
 So far it holds documentation only. There is no code, build or test suite yet; see [Code and plugins](#code-and-plugins) for where the first pieces go.
 
+## Who Penguin Frog is
+
+Penguin Frog is the character who is the smart house. The people in the house talk to him, and he does things on their behalf. He is "he", not "it".
+
+When the owner asks for names, sample phrases, spoken replies or other examples, prefer ones that fit this theme: "Penguin Frog, turn on the lights", or a reply in his voice. Keep the usual technical terms (hub, satellite, frame) when describing the parts.
+
 ## Where things live
 
 | Path | Holds |
@@ -88,6 +94,15 @@ Follow the existing pages:
 ## Secrets
 
 This repository is public. Never commit real tokens, passwords, Wi-Fi details or home network addresses. Use placeholders such as `<hub address>` and `<your token>`, and `!secret` in Home Assistant and ESPHome YAML. Never commit a `secrets.yaml`, and keep secrets out of code, example configurations and test data.
+
+## Issues
+
+Every issue gets one of these labels:
+
+- `enhancement`: an idea, not decided yet. `/idea` adds this label.
+- `todo`: work the owner has decided to do, with steps and a "Done when" checklist.
+
+When the owner decides to go ahead with an idea, swap its label to `todo` and add the steps, rather than opening a second issue.
 
 ## Workflow
 
