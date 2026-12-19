@@ -33,7 +33,7 @@ The text is something to record, not a request to build it. Don't research it yo
 
 5. Skip the research if the idea is too open ended: it names no particular feature, device or outcome to look up. "Use a phone as a voice satellite" is specific enough; "make the hub smarter" is not. When unsure, research it.
 6. Otherwise start one background agent (`general-purpose`, model `sonnet`) with the brief below, filled in. Use the text from step 2, with any placeholders, not the original.
-7. Reply with the issue link and one line saying research is running, or that it was skipped and why. Don't wait for the agent. When it finishes, reply with only the issue link. Don't repeat or summarize the research here. If posting failed, show the error and the comment text so it isn't lost.
+7. Reply with the issue link and one line saying research is running, or that it was skipped and why. Don't wait for the agent. This is the only time to send the link. When the agent finishes, the user doesn't need to be told: reply with just "Done.", with no link or summary. If posting failed, show the error and the comment text so it isn't lost.
 
 ### Brief for the agent
 
