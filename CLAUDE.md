@@ -86,7 +86,7 @@ Follow the existing pages:
 ## Accuracy
 
 - Check hardware and software claims against primary sources (vendor pages, project READMEs) before writing them, and link the source in the "Spec / docs" column or under References.
-- Several pieces are community or early-stage software (BLOOMIN8 Pull, the Assist Satellite app, ESPHome's infrared component, the speech fallback gateway, Ava, R1 Escape). Say so, and point to the project's README for current settings.
+- Several pieces are community or early-stage software (BLOOMIN8 Pull, the Assist Satellite app, ESPHome's infrared component, the speech fallback gateway, Ava, R1 Escape, the Tailscale app). Say so, and point to the project's README for current settings.
 - Home Assistant and its apps change every month. When a page names a menu path, a default or a version, check it against the current docs and update the page's `**Checked:**` line.
 - If something can't be confirmed, record it under Open questions in `docs/design.md`. Don't guess.
 - The frame's picture size is a known open question. BLOOMIN8 lists the panel as 1200 x 1600, and its pull API document says to store pictures at that size in portrait pixels. The BLOOMIN8 Pull README gives no size since version 0.2.0 (an earlier version asked for 1600 x 1200). Don't state the size as settled until it has been tested on the frame.
