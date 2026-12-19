@@ -26,7 +26,7 @@ No ready-made model for either name was found in the two community collections c
 | Item | Notes | Spec / docs |
 | --- | --- | --- |
 | The hub with voice working | "Okay Nabu" must work first. If it doesn't, a new wake word won't either | [Step 2](2-voice.md) |
-| A Mac with Apple Silicon | macOS 13 or later, from the app's own settings file | [Trainer README](https://github.com/TaterTotterson/microWakeWord-Trainer-AppleSilicon) |
+| A Mac with Apple Silicon | macOS 13 or later | [The app's settings file](https://github.com/TaterTotterson/microWakeWord-Trainer-AppleSilicon/blob/main/macos/WakeWordTrainer/Resources/Info.plist) |
 | Free disk space | The trainer doesn't publish a total. Its reference voices alone are about 3 GB, and speech models, datasets and generated clips come on top. Free up space first, or keep the data on an external drive | [Advanced guide](https://github.com/TaterTotterson/microWakeWord-Trainer-AppleSilicon/blob/main/docs/advanced.md) |
 | A Hugging Face account (free) | Only for the trainer's Pocket voices. The **Piper only** voice source doesn't use them | [Advanced guide](https://github.com/TaterTotterson/microWakeWord-Trainer-AppleSilicon/blob/main/docs/advanced.md) |
 | A way to copy files to the hub | The Samba share or SSH app | [Installing and managing apps](https://www.home-assistant.io/common-tasks/os/apps/) |
@@ -71,7 +71,7 @@ Home Assistant's advice is a phrase of 3 to 4 syllables that isn't commonly used
 
 | Name | For | Against |
 | --- | --- | --- |
-| Penguin Frog | Nobody says it by accident | Nothing found. Test it in the room |
+| Penguin Frog | Not a phrase you'd expect in normal talk or on TV | Less natural to say. Test it in the room |
 | Mr Bones | Easy to say | "Mister" is an ordinary word, so "Mr Jones" and similar names on TV may wake it. The phrases to reject in step 3 are there for this |
 
 If one of them keeps waking by mistake, train a longer version: "hey Penguin Frog" or "hey Mr Bones".
@@ -94,7 +94,7 @@ This is community software from one developer, not from Home Assistant. Its page
 1. Choose **Create a wake word**.
 2. In **Wake phrase**, type `mister bones` or `penguin frog`.
 3. Set **Language** to English, and **English accent emphasis** to the closest match for the people in your home.
-4. Leave **TTS source** on **Qwen + Pocket + Piper**, the recommended one. It needs the Pocket voices: follow **More > Pocket setup**, which signs you in to Hugging Face. To skip that, pick **Piper only**. It is the older route and uses adult voices only.
+4. Leave **TTS source** on **Qwen + Pocket + Piper**, the recommended one. It needs the Pocket voices: follow **More > Pocket setup**, which has you accept the voices' terms and sign in to Hugging Face. To skip that, pick **Piper only**. It is the older route and uses adult voices only.
 5. Select **System preview** and listen. If it sounds wrong, change the spelling. This plays your Mac's own voice, so it checks the spelling and not the training voices.
 6. Select **Continue**. The phrase is now fixed for this session.
 
@@ -102,22 +102,22 @@ This is community software from one developer, not from Home Assistant. Its page
 
 1. On **Recordings**, add nothing for the first try. You can come back with real recordings later.
 2. On **Models**, select **MicroWakeWord** and turn the others off.
-3. Under **Phrases to reject**, select **Add sound-alikes**, then add your own, one per line. Suggestions:
+3. Look at **Phrases to reject**. The box holds **three phrases at most**, one per line, and you can't start training with more. The trainer may have filled it in already. Keep its choices, or swap some for these:
 
    | For `mister bones` | For `penguin frog` |
    | --- | --- |
-   | `mister jones` | `penguin` |
-   | `mister` | `frog` |
-   | `bones` | `penguin fog` |
+   | `mister jones` | `penguin fog` |
    | `mister stones` | `penguin dog` |
 
-4. Continue to **Review**, check the summary and start the training.
+   Use whole phrases that sound close. Don't add `mister` or `penguin` alone: your own phrase starts with that sound, so it would teach the model the wrong thing.
+
+4. Continue to **Review**, check the summary and select **Start training**.
 5. Keep the Mac plugged in and awake. The trainer doesn't say how long a run takes, and the first one also downloads everything. If it stops partway, start it again: finished downloads are reused.
 
 ### 4. Check the result and get the files
 
 1. Open the word and go to **Results & JSON**. Read the quality report: how often it caught the phrase, and how many false wakes per hour it measured. These come from test audio, not from your room.
-2. Open **Raw model files & technical details** and download the model, `mister_bones.tflite`.
+2. Open **Raw model files & technical details** and download the model, `mister_bones.tflite`. Not `mister_bones.boundary.tflite`, which is a different model that the hub doesn't use.
 3. Under the version's **JSON links**, find **ESPHome JSON**, select **View JSON** and save it as `mister_bones.json`. Don't use the **Tater bundle JSON**: the hub's app can't read it.
 
    The trainer calls this file `mister_bones.esphome.json`. The short name matters if you ever set it in the app's `wake_word` option, which uses the file name.
@@ -175,12 +175,13 @@ To train a better version:
 
 1. Record each person in the house saying the name 10 to 20 times, from different distances. That count is a suggestion, not the trainer's. A phone's voice recorder is fine: the trainer takes M4A, MP3 and WAV.
 2. Open the word in the trainer, choose **Train a new version**, and add the clips as personal samples.
-3. Add recordings of whatever woke it by mistake as negative samples, and add those phrases to **Phrases to reject**.
-4. Train, then replace both files on the hub and restart the app.
+3. Add recordings of whatever woke it by mistake as negative samples, and put the worst phrases in **Phrases to reject**, still three in total.
+4. Train, then repeat steps 4 and 5 with the new files. The new `.json` needs the same rename and the same `wake_word` edit as before.
+5. On the satellite's device page, set that slot to **Okay Nabu**, then back to your name. Otherwise the slot keeps the old model's sensitivity number. Choosing **No wake word** in between doesn't reset it.
 
 ## Use the same files on other satellites
 
-- **Rabbit R1 with Ava:** copy both files to a folder on the R1, pick that folder under **Custom wake words** in Ava's settings, and restart its service. See the [Ava README](https://github.com/brownard/Ava) and [uses for the Rabbit R1](optional-rabbit-r1.md).
+- **Rabbit R1 with Ava** (an experimental community app)**:** copy both files to a folder on the R1, pick that folder under **Custom wake words** in Ava's settings, and restart its service. See the [Ava README](https://github.com/brownard/Ava) and [uses for the Rabbit R1](optional-rabbit-r1.md).
 - **ESPHome satellites (step 6):** add the model to the `micro_wake_word` section of the device's configuration and flash it again. See [ESPHome micro_wake_word](https://esphome.io/components/micro_wake_word/).
 
 ## Done when
@@ -206,12 +207,13 @@ To train a better version:
 
 - **Untested.** Training time, disk use and how well each name works in your room are all open. See the [design's open questions](../design.md#open-questions).
 - **A good model can take a few tries.** The microWakeWord project says: "Training a model that works well is still very difficult". The trainer handles much of that, but expect to train each name more than once.
-- **The second check by Home Assistant won't work.** The app's `beta` voice pipeline lets Home Assistant confirm a wake word, but only for "Okay Nabu", "Hey Jarvis" and "Hey Mycroft".
+- **Home Assistant can't double-check these names.** The app's `beta` voice pipeline lets Home Assistant confirm a wake word before it answers, but only "Okay Nabu", "Hey Jarvis" and "Hey Mycroft". With a custom name in either slot, it checks neither slot. See [Voice support](https://www.home-assistant.io/integrations/voice_support/).
+- **The Assist Satellite app is experimental** and changes often. Read its [documentation](https://github.com/OHF-Voice/apps/blob/main/assist_satellite/DOCS.md) if a setting here doesn't match.
 
 ## Ideas to try next
 
 - **Two characters.** Give each name its own assistant with its own voice: Penguin Frog answers in one, Mr Bones in the other. See [Where to change voice settings](../home-assistant-quickstart.md#where-to-change-voice-settings).
-- **Two engines.** Use one name for quick commands and the other for free-form speech: option B in [step 5](5-whisper.md).
+- **Two engines.** Use one name for quick commands and the other for free-form speech: option B in [step 5](5-whisper.md). Each name then needs its own assistant.
 - **Penguin Frog's own "I'm listening" sound.** The app's `wakeup_sound` option sets the sound it plays when it wakes: [Assist Satellite documentation](https://github.com/OHF-Voice/apps/blob/main/assist_satellite/DOCS.md).
 
 ## References
