@@ -86,10 +86,10 @@ Put the hub and mic where you'll talk to it, away from a TV and not boxed in. Se
 
 ## Done when
 
-- [ ] Typed "what time is it" and "what's the weather" get correct answers
-- [ ] The satellite shows in Home Assistant under the ESPHome integration
-- [ ] "Okay Nabu, what time is it?" is answered through the speaker from across the room
-- [ ] The answer doesn't trigger the wake word again (echo cancellation working)
+- [X] Typed "what time is it" and "what's the weather" get correct answers
+- [X] The satellite shows in Home Assistant under the ESPHome integration
+- [X] "Okay Nabu, what time is it?" is answered through the speaker from across the room
+- [X] The answer doesn't trigger the wake word again (echo cancellation working)
 
 ## Troubleshooting
 
