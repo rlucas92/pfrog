@@ -38,6 +38,8 @@ docs/
     6-satellite.md    second-room satellite (later)
     optional-rabbit-r1.md  optional: a Rabbit R1 as satellite, dashboard or remote
     optional-remote-access.md  optional: reach the hub from outside with Tailscale
+scripts/
+  prepare_frame_picture.py  fits and color-adjusts a picture for the frame (step 3)
 archive/
   parts-list-inky-diy-v1.csv  parts list for the first, dropped design (Inky Impression with a Pi 5 behind it)
 ```
