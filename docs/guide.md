@@ -12,6 +12,7 @@ flowchart LR
     S2 --> S5["5. Free-form voice"]
     S2 --> S6["6. Second-room satellite<br/>(later)"]
     S6 -.- R1["Optional: Rabbit R1<br/>as the satellite"]
+    S1 -.- RA["Optional: remote access<br/>with Tailscale"]
 ```
 
 Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as their parts arrive. Voice commands for the lights and the frame work once both step 2 and the matching step are done.
@@ -27,6 +28,7 @@ Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as th
 | 5. Free-form voice | Nothing new | After step 2 |
 | 6. Satellite | Hardware still to be chosen: see the page's Choices and alternatives. Plan so far: ReSpeaker Lite with XIAO, case, supply, aux cable | Later; not bought |
 | Optional: Rabbit R1 | A Rabbit R1 you already have | After step 2; can stand in for step 6's hardware. Flashing may be one-way, so read its warnings first |
+| Optional: remote access | Nothing to buy. A free Tailscale account | After step 1 |
 
 ## The steps
 
@@ -71,6 +73,12 @@ Choose the hardware first: a Rabbit R1 you already have, Home Assistant Voice Pr
 A spare Rabbit R1, flashed to plain Android, can serve as the second-room voice satellite, a small dashboard, or a hand-held voice remote. As a satellite it can replace the hardware in step 6, so try it before ordering anything. Read the page's backup and rollback warnings first: flashing may be one-way on newer R1 firmware.
 
 [Detailed steps](steps/optional-rabbit-r1.md)
+
+## Optional: remote access
+
+After step 1 the hub only answers at home. This page puts the hub and your phone on Tailscale, a free VPN that links your own devices, so you can open Home Assistant from anywhere at an HTTPS address that nobody else can reach. Your router needs no open port. The page also says why NordVPN and Home Assistant Link weren't used.
+
+[Detailed steps](steps/optional-remote-access.md)
 
 ## Habits that help
 

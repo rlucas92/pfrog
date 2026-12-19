@@ -7,13 +7,13 @@ A Raspberry Pi 5 running Home Assistant that:
 - serves pictures to a battery-powered BLOOMIN8 13.3" color e-ink frame, which wakes on a schedule and pulls them over Wi-Fi
 - switches remote-controlled lights through an ESPHome IR blaster
 
-Voice and light control run on the home network, with no cloud service. The frame's pictures come from a Google Photos album, which the hub fetches over the internet.
+Voice and light control run on the home network, with no cloud service. The frame's pictures come from a Google Photos album, which the hub fetches over the internet. Reaching the hub from outside the home is optional, through Tailscale.
 
 This is the main repository for the project. It holds the documentation now, and will hold any custom code or plugins the project needs.
 
 ## Start here
 
-- **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages (plus an optional page on using a Rabbit R1)
+- **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages (plus optional pages on using a Rabbit R1 and on remote access)
 - [Home Assistant quickstart](docs/home-assistant-quickstart.md): the Home Assistant concepts the steps rely on, and where to change voice settings
 - [Design](docs/design.md): components, decisions, how it works, options dropped and open questions
 - [Parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (Claude Sheet): parts, what was paid, sources and notes. Edit it there
@@ -35,6 +35,7 @@ docs/
     5-whisper.md      free-form voice
     6-satellite.md    second-room satellite (later)
     optional-rabbit-r1.md  optional: a Rabbit R1 as satellite, dashboard or remote
+    optional-remote-access.md  optional: reach the hub from outside with Tailscale
 archive/
   parts-list-inky-diy-v1.csv  parts list for the first, dropped design (Inky Impression with a Pi 5 behind it)
 ```
