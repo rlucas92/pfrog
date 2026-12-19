@@ -110,6 +110,7 @@ Put the hub and mic where you'll talk to it, away from a TV and not boxed in. Se
 - **Your own sentences:** a sentence trigger can pause the frame or run any automation, and Speech-to-Phrase picks the trigger up by itself. [Custom sentences](https://www.home-assistant.io/voice_control/custom_sentences/)
 - **Ask a question by voice:** the satellite can ask and use the spoken answer. [Assist Satellite actions](https://www.home-assistant.io/integrations/assist_satellite/)
 - **A second wake word:** the app has a second slot, set with `wake_word_2` or the **Wake Word** selects. [Assist Satellite app documentation](https://github.com/OHF-Voice/apps/blob/main/assist_satellite/DOCS.md)
+- **Your own wake words:** train "Penguin Frog" and "Mr Bones" and use them instead of "Okay Nabu". [Your own wake words](optional-wake-words.md)
 
 ## References
 

@@ -13,6 +13,7 @@ flowchart LR
     S2 --> S6["6. Second-room satellite<br/>(later)"]
     S6 -.- R1["Optional: Rabbit R1<br/>as the satellite"]
     S1 -.- RA["Optional: remote access<br/>with Tailscale"]
+    S2 -.- WW["Optional: your own<br/>wake words"]
 ```
 
 Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as their parts arrive. Voice commands for the lights and the frame work once both step 2 and the matching step are done.
@@ -29,6 +30,7 @@ Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as th
 | 6. Satellite | Hardware still to be chosen: see the page's Choices and alternatives. Plan so far: ReSpeaker Lite with XIAO, case, supply, aux cable | Later; not bought |
 | Optional: Rabbit R1 | A Rabbit R1 you already have | The R1 is flashed to Android 16 (CipherOS). The satellite setup with Ava comes after step 2, and can stand in for step 6's hardware |
 | Optional: remote access | Nothing to buy. A free Tailscale account | After step 1 |
+| Optional: your own wake words | Nothing to buy. A Mac with Apple Silicon to train on | After step 2 |
 
 ## The steps
 
@@ -79,6 +81,12 @@ A spare Rabbit R1, flashed to plain Android, can serve as the second-room voice 
 After step 1 the hub only answers at home. This page puts the hub and your phone on Tailscale, a free VPN that links your own devices, so you can open Home Assistant from anywhere at an HTTPS address that nobody else can reach. Your router needs no open port. The page also says why NordVPN and Home Assistant Link weren't used.
 
 [Detailed steps](steps/optional-remote-access.md)
+
+## Optional: your own wake words
+
+After step 2 the hub wakes to "Okay Nabu". This page trains two new wake words on your Mac, "Mr Bones" and "Penguin Frog", copies them to the hub, and tunes them so they wake when you call and not when the TV is on. The satellite app holds two wake words, so using both names replaces "Okay Nabu".
+
+[Detailed steps](steps/optional-wake-words.md)
 
 ## Habits that help
 

@@ -198,7 +198,7 @@ Three things follow from this:
 
 The Assist Satellite app holds two wake words. Change either one in the **Wake Word** selects on the satellite's device page. The [project's README](https://github.com/OHF-Voice/linux-voice-assistant) says the change takes effect at once.
 
-The app's `wake_word` and `wake_word_2` options set the wake words it starts with before any are saved. The default is `okay_nabu`. The README lists these bundled models: `okay_nabu`, `alexa`, `hey_jarvis`, `hey_mycroft`, `hey_morgan`, `hey_luna`, `hey_home_assistant`, `okay_computer` and `choo_choo_homie`. The [app's documentation](https://github.com/OHF-Voice/apps/blob/main/assist_satellite/DOCS.md) says where to put a custom model.
+The app's `wake_word` and `wake_word_2` options set the wake words it starts with before any are saved. The default is `okay_nabu`. The README lists these bundled models: `okay_nabu`, `alexa`, `hey_jarvis`, `hey_mycroft`, `hey_morgan`, `hey_luna`, `hey_home_assistant`, `okay_computer` and `choo_choo_homie`. The [app's documentation](https://github.com/OHF-Voice/apps/blob/main/assist_satellite/DOCS.md) says where to put a custom model. To train one, see [your own wake words](steps/optional-wake-words.md).
 
 You can ignore the **Add streaming wake word** setting on the assistant. It is for satellites that send audio to the hub for wake word detection, and this app detects the wake word itself. [About wake words](https://www.home-assistant.io/voice_control/about_wake_word/) explains the two approaches.
 
