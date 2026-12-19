@@ -27,6 +27,7 @@ When the owner asks for names, sample phrases, spoken replies or other examples,
 | `docs/steps/` | One detailed page per step (`1-hub.md` to `6-satellite.md`), plus `optional-*.md` pages |
 | `archive/` | The parts list for the first, dropped design. Leave it as it is |
 | `.claude/skills/idea/` | The `/idea <text>` command, which saves an idea as a GitHub issue labelled `enhancement`, then has a background agent research it and comment on the issue |
+| `.claude/skills/todo/` | The `/todo <text or issue number>` command, which saves a task as a GitHub issue labelled `todo`, or turns an idea issue into one, then has a background agent add the steps to the issue |
 | Code directories | None yet. See [Code and plugins](#code-and-plugins) |
 
 The parts list is a Claude Sheet: https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq. The repo links to it and keeps no copy, so don't add a parts file here.
@@ -100,9 +101,9 @@ This repository is public. Never commit real tokens, passwords, Wi-Fi details or
 Every issue gets one of these labels:
 
 - `enhancement`: an idea, not decided yet. `/idea` adds this label.
-- `todo`: work the owner has decided to do, with steps and a "Done when" checklist.
+- `todo`: work the owner has decided to do, with steps and a "Done when" checklist. `/todo` adds this label.
 
-When the owner decides to go ahead with an idea, swap its label to `todo` and add the steps, rather than opening a second issue.
+When the owner decides to go ahead with an idea, swap its label to `todo` and add the steps, rather than opening a second issue. `/todo <issue number>` does this.
 
 ## Workflow
 

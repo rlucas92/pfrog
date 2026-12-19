@@ -23,6 +23,7 @@ This is the main repository for the project. It holds the documentation now, and
 ```
 CLAUDE.md             guidance for Claude when working in this repo
 .claude/skills/idea/  the /idea command: saves an idea as a GitHub issue and researches it
+.claude/skills/todo/  the /todo command: saves a task as a GitHub issue and works out its steps
 docs/
   guide.md            main build guide
   design.md           design and decisions
