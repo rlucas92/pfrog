@@ -97,6 +97,17 @@ Follow the existing pages:
 
 This repository is public. Never commit real tokens, passwords, Wi-Fi details or home network addresses. Use placeholders such as `<hub address>` and `<your token>`, and `!secret` in Home Assistant and ESPHome YAML. Never commit a `secrets.yaml`, and keep secrets out of code, example configurations and test data.
 
+### Variables in `curl` commands
+
+Write `curl` commands so the reader can paste them unchanged and the page can still be committed:
+
+- Use shell variables for addresses, tokens and IDs, never a real value or a `<placeholder>` inside the command: `curl "http://$FRAME_ADDRESS/deviceInfo"`.
+- Reuse the names the pages already have: `HUB_ADDRESS`, `FRAME_ADDRESS`, `DEVICE_ID`, `PULL_TOKEN`. Name a new one for the thing it holds, in capitals.
+- Put a callout (`> [!IMPORTANT]`) before the first command that needs them, showing how to set each one: `HUB_ADDRESS='<hub address>'`. Set a token with `read -rs PULL_TOKEN` in a block of its own, so it stays out of the shell history. Where a later section uses them again, link back to the callout. Keep callouts out of numbered lists: GitHub doesn't render them there.
+- Use double quotes around anything that holds a variable. Single quotes stop the shell from filling it in, so escape the inner quotes in a JSON body: `-d "{\"token\": \"$PULL_TOKEN\"}"`.
+- Keep commands working in both bash and zsh, on macOS and Linux. Leave `#` comments out of them: zsh, the macOS default, doesn't accept them when pasted.
+- Don't ask the reader to write a real value into a page ("Note it here").
+
 ## Issues
 
 Every issue gets one of these labels:

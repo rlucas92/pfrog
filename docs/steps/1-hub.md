@@ -86,7 +86,7 @@ flowchart LR
 
 1. Go to **Settings > System > Network**, open the `wlan0` tab, expand **Wi-Fi**, select **Search networks**, pick your network and enter the password.
 2. Reload the page, unplug the Ethernet cable, and check it still loads.
-3. In your router, reserve the hub's Wi-Fi address (a DHCP reservation), so the frame and other devices can always find it. Note the address here: `_______________`.
+3. In your router, reserve the hub's Wi-Fi address (a DHCP reservation), so the frame and other devices can always find it. Write it down somewhere outside this repository: step 3 uses it as `HUB_ADDRESS`.
 
 The frame only uses 2.4 GHz Wi-Fi. If your router has separate 2.4 and 5 GHz network names, the hub and frame just need to be on the same home network.
 

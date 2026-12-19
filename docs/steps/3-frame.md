@@ -87,8 +87,8 @@ The folder BLOOMIN8 Pull serves holds one picture at a time: the next one. Which
 
 1. Charge the frame fully.
 2. Set it up with the BLOOMIN8 app and join it to your home Wi-Fi (2.4 GHz).
-3. In your router, reserve the frame's address too. Note it here: `__________`.
-4. Find the frame's **device ID**: in the app, go to **Devices**, open your frame, tap the cogwheel, then **About canvas**. The README says the serial number there is the device ID. Note it here: `__________`.
+3. In your router, reserve the frame's address too. Write it down somewhere outside this repository: the commands below use it as `FRAME_ADDRESS`.
+4. Find the frame's **device ID**: in the app, go to **Devices**, open your frame, tap the cogwheel, then **About canvas**. The README says the serial number there is the device ID. Write it down in the same place: the commands use it as `DEVICE_ID`.
 
 ### 2. Add the repository to the Marketplace
 
@@ -158,12 +158,29 @@ Start with a handful of test pictures. From section 7 on, the hub does this for 
 
 ### 5. Point the frame at the hub
 
+> [!IMPORTANT]
+> **Set these variables first.** The `curl` commands on this page read your addresses and token from shell variables, so you can paste them unchanged. Put your own values between the quotes:
+>
+> ```sh
+> HUB_ADDRESS='<hub address>'
+> FRAME_ADDRESS='<frame address>'
+> DEVICE_ID='<your device ID>'
+> ```
+>
+> Then run this on its own, paste the token from `secrets.yaml`, and press Enter. Nothing shows as you paste, and the token stays out of your shell history:
+>
+> ```sh
+> read -rs PULL_TOKEN
+> ```
+>
+> The variables last until you close the terminal window. Set them again in a new one. Don't save your real values in this page: the repository is public.
+
 1. Wake the frame with the BLOOMIN8 app so it's reachable.
-2. Optional: check the hub side first, using a computer on the same network. This is the README's test, with a placeholder device ID that must be one you listed under `devices:`:
+2. Optional: check the hub side first, using a computer on the same network. This is the README's test. `DEVICE_ID` must be one you listed under `devices:`:
 
    ```sh
-   curl -i -H "X-Access-Token: <your token>" \
-     "http://<hub address>/eink_pull?device_id=<your device ID>&pull_id=test-uuid&cron_time=<UTC time>&battery=80"
+   curl -i -H "X-Access-Token: $PULL_TOKEN" \
+     "http://$HUB_ADDRESS/eink_pull?device_id=$DEVICE_ID&pull_id=test-uuid&cron_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)&battery=80"
    ```
 
    You should get a JSON reply with a picture URL and the next wake time. An unknown device ID gets HTTP 400.
@@ -172,16 +189,17 @@ Start with a handful of test pictures. From section 7 on, the hub does this for 
    **Route A, a web request** (from a computer on the same network):
 
    ```sh
-   curl -X PUT "http://<frame address>/upstream/pull_settings" \
+   CRON_TIME=$(date -u -v+5M +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '+5 minutes' +%Y-%m-%dT%H:%M:%SZ)
+   curl -X PUT "http://$FRAME_ADDRESS/upstream/pull_settings" \
      -H "Content-Type: application/json" \
-     -d '{"upstream_on": true, "upstream_url": "http://<hub address>", "token": "<your token>", "cron_time": "<UTC time>"}'
+     -d "{\"upstream_on\": true, \"upstream_url\": \"http://$HUB_ADDRESS\", \"token\": \"$PULL_TOKEN\", \"cron_time\": \"$CRON_TIME\"}"
    ```
 
-   Set `cron_time` to a few minutes from now, in UTC, written like `YYYY-MM-DDTHH:MM:SSZ`. The vendor document requires UTC and a time in the future. The frame adds `/eink_pull` itself.
+   The first line sets `CRON_TIME` to five minutes from now, in UTC, written like `YYYY-MM-DDTHH:MM:SSZ`. It tries the macOS form of `date`, then the Linux one. The vendor document requires UTC and a time in the future. The frame adds `/eink_pull` itself.
 
-   **Route B, the app:** go to **Devices**, open your frame, tap the cogwheel, scroll to **upstream configuration**, and enter the same values.
+   **Route B, the app:** go to **Devices**, open your frame, tap the cogwheel, scroll to **upstream configuration**, and enter the same values. Type the real values here: the app doesn't know your shell variables.
 
-   The address may include a port: the vendor's own example has one (`:8080`). So the hub's port doesn't matter. Add the port only if your hub doesn't serve on port 80, for example `http://<hub address>:8123`.
+   The address may include a port: the vendor's own example has one (`:8080`). So the hub's port doesn't matter. Add the port only if your hub doesn't serve on port 80, for example `HUB_ADDRESS='<hub address>:8123'`.
 4. Wait for the first scheduled wake. The README and the vendor document don't mention a manual sync, so don't count on one.
 
 ### 6. Check it in Home Assistant
@@ -241,7 +259,15 @@ A picture from the album has to become a 1200 x 1600 baseline JPEG, and may need
 
 Then decide whether the hub should adjust color at all. In the BLOOMIN8 app you may already use its smart enhancement, with saturation and contrast turned up, when you send a picture from your phone. The vendor's docs don't say whether that work is done by the app before it sends, or by the frame when it draws. If the frame does it, a pulled picture may get the same treatment with no help from the hub. Find out:
 
-1. Wake the frame with the app. From a computer, run `curl "http://<frame address>/deviceInfo"` and note the `gamma`, `saturation` and `dither` values.
+> [!NOTE]
+> In a new terminal window, set `FRAME_ADDRESS` first, as in [section 5](#5-point-the-frame-at-the-hub).
+
+1. Wake the frame with the app. From a computer, run this and note the `gamma`, `saturation` and `dither` values:
+
+   ```sh
+   curl "http://$FRAME_ADDRESS/deviceInfo"
+   ```
+
 2. Change the saturation setting in the app, then run the command again. If the values moved, those app settings live on the frame.
 3. Let the frame pull one picture that the script prepared with all three numbers at `1`. Then send the same picture from the app with your usual settings. Compare the two on the frame.
 4. If the pulled picture looks as good, leave the numbers at `1`. If it looks dull, raise them a little at a time and compare again at the next wake. As a starting point, the BLOOMIN8 Pull author uses saturation `1.15` and gamma `0.85` for this frame. A gamma below 1 brightens the picture.
@@ -430,7 +456,7 @@ Album size is not a storage concern on this route. Nothing is downloaded in bulk
 | `/config/www/bloomin8/<device>/` | One picture: the one handed to the frame. BLOOMIN8 Pull empties this folder at every check-in |
 | The frame | It downloads one picture per wake. The vendor's pages don't say whether a pulled picture is kept. The FAQ says only that the frame "caches recent images locally" |
 
-The product page lists the frame's memory as 32 GB, and a prepared picture is well under 1 MB. To see whether pulled pictures pile up anyway, wake the frame and run `curl "http://<frame address>/deviceInfo"`. Note `free_size` and `total_size` (in bytes), and look again after a few weeks.
+The product page lists the frame's memory as 32 GB, and a prepared picture is well under 1 MB. To see whether pulled pictures pile up anyway, wake the frame, set `FRAME_ADDRESS` as in [section 5](#5-point-the-frame-at-the-hub), and run `curl "http://$FRAME_ADDRESS/deviceInfo"`. Note `free_size` and `total_size` (in bytes), and look again after a few weeks.
 
 It is different when pictures are sent from the BLOOMIN8 app or the vendor's integration. Those upload pictures into galleries on the frame, where they stay until deleted. The vendor's device API can list a gallery and delete a picture from it.
 
