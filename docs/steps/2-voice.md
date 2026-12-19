@@ -6,7 +6,7 @@
 
 This step has two halves. The software half (2a) needs only the hub, so you can do it now. The hardware half (2b) waits for the ReSpeaker Lite.
 
-**Checked:** against the Home Assistant docs, the OHF-Voice apps repository (Assist Satellite 2.2.2, Speech-to-Phrase 2.2.0) and the Seeed wiki on 18 Dec 2026. Nothing here has been run on the real hub, ReSpeaker Lite or speaker yet.
+**Checked:** against the Home Assistant docs, the OHF-Voice apps repository (Assist Satellite 2.2.2, Speech-to-Phrase 2.2.0) and the Seeed wiki on 18 Dec 2026. One thing was seen on the real hub, ReSpeaker Lite (USB firmware 2.0.5) and speaker that day: the cable problem under [Troubleshooting](#troubleshooting). The rest of the page has not been checked on the hardware.
 
 ## Concepts
 
@@ -27,7 +27,7 @@ The ideas this step relies on. Read the linked section when a step doesn't make 
 | Item | Notes | Spec / docs |
 | --- | --- | --- |
 | ReSpeaker Lite, **USB version** (no XIAO) | Two mics with on-board noise suppression and echo cancellation. Ships with USB firmware, so it works as a plain USB sound card. Latest USB firmware in the repository: 2.0.7 | [Seeed wiki](https://wiki.seeedstudio.com/reSpeaker_usb_v3/) (describes the XIAO route, not USB into a Pi) · [Firmware (GitHub)](https://github.com/respeaker/ReSpeaker_Lite/tree/master/xmos_firmwares) · [Linux Voice Assistant README](https://github.com/OHF-Voice/linux-voice-assistant) (recommends it with a Pi 3 or newer) |
-| USB-A to USB-C data cable | Connects the board to the Pi. Must carry data, not just charge | |
+| USB-A to USB-C data cable | Connects the board to the Pi. Must carry data at USB high speed (480 Mbit/s), not just charge. A slower data cable makes the board show up but stay silent: see [Troubleshooting](#troubleshooting) | |
 | 3.5 mm aux cable | From the board's headphone jack to the speaker's aux input | |
 | Your powered speaker | Plugged in by aux, not Bluetooth: Home Assistant OS can't play Bluetooth audio | |
 
@@ -100,6 +100,7 @@ Put the hub and mic where you'll talk to it, away from a TV and not boxed in. Se
 | The app doesn't list the ReSpeaker | Check the cable carries data, not just power. Restart the app after plugging in |
 | Wake word ignored | Check the app's log for audio. Move closer, lower background noise |
 | No reply sound | Check the speaker is on its aux input, and the output device in the app's settings |
+| The ReSpeaker is listed, but nothing plays, even from `assist_satellite.announce` | Change the USB cable. Seen on the owner's board: a cable that carried data only at full speed (12 Mbit/s) left the hub silent. On a Mac, the board showed up as a sound card with that cable, but playback never started. A high-speed cable fixed both. To test a cable, plug the board into a computer, pick it as the sound output and play something. If playback stalls, use another cable. On a Mac, `ioreg -p IOUSB -l -w0 \| grep -A40 "ReSpeaker Lite" \| grep '"Device Speed"'` prints `2` for high speed and `1` for full speed |
 | Spoken answer arrives about 15 seconds late | The Linux Voice Assistant README lists a known Home Assistant bug (home-assistant/core#193459) that applies only if you installed the **Voice Support** app or integration. If you did not, ignore this |
 | The board drops out after a while | Open reports in the [ReSpeaker Lite issues](https://github.com/respeaker/ReSpeaker_Lite/issues) (#8, #14) describe the mic freezing on a Pi Zero 2 W. One reporter fixed it by switching the Pi's USB driver with `dtoverlay=dwc2,dr_mode=host`. No report for a Pi 5 was found, so this is not known to apply here. Check you have the latest USB firmware, 2.0.7 |
 
