@@ -27,7 +27,7 @@ Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as th
 | 4. Light control | AtomS3 Lite (ordered), spare USB-C charger; M5Stack Unit IR (U002) only if the remote doesn't match a built-in layout and its codes can't be found online | Remote test and key count now; the rest when the AtomS3 arrives |
 | 5. Free-form voice | Nothing new | After step 2 |
 | 6. Satellite | Hardware still to be chosen: see the page's Choices and alternatives. Plan so far: ReSpeaker Lite with XIAO, case, supply, aux cable | Later; not bought |
-| Optional: Rabbit R1 | A Rabbit R1 you already have | The R1 is flashed to Android 16 (CipherOS). The satellite setup with Ava comes after step 2, and can stand in for step 6's hardware |
+| Optional: Rabbit R1 | A Rabbit R1 you already have | The R1 is flashed to Android 16 (CipherOS) and works as a push-to-talk voice remote. The satellite setup with Ava is still to try, and can stand in for step 6's hardware |
 | Optional: remote access | Nothing to buy. A free Tailscale account | After step 1 |
 
 ## The steps
@@ -70,7 +70,7 @@ Choose the hardware first: a Rabbit R1 you already have, Home Assistant Voice Pr
 
 ## Optional: uses for the Rabbit R1
 
-A spare Rabbit R1, flashed to plain Android, can serve as the second-room voice satellite, a small dashboard, or a hand-held voice remote. As a satellite it can replace the hardware in step 6, so try it before ordering anything. Rabbit allows the unlock through its developer mode, and the page lists the steps that put Android 16 (CipherOS) on the owner's R1. Flashing wipes the R1 and ends its warranty, so take the page's full backup first.
+A spare Rabbit R1, flashed to plain Android, can serve as a push-to-talk voice remote, the second-room voice satellite, or a small dashboard. The push-to-talk remote runs on the owner's R1: hold the side button, speak, and Penguin Frog answers. As a satellite it can replace the hardware in step 6, so try it before ordering anything. Rabbit allows the unlock through its developer mode, and the page lists the steps that put Android 16 (CipherOS) on the owner's R1. Flashing wipes the R1 and ends its warranty, so take the page's full backup first.
 
 [Detailed steps](steps/optional-rabbit-r1.md)
 

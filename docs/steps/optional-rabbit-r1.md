@@ -2,13 +2,13 @@
 
 [Back to the guide](../guide.md) · Related: [Step 6: Satellite](6-satellite.md)
 
-**Goal:** put a spare Rabbit R1 to work in the project, most usefully as the second-room voice satellite.
+**Goal:** put a spare Rabbit R1 to work in the project: as a push-to-talk voice remote, or as the second-room voice satellite.
 
 **Needs:** step 1 for any use, and step 2 for the voice uses. No new parts beyond the R1, a USB-C data cable and a USB-C charger.
 
-**Time:** about two hours for the backup and the flashing. Most of it is waiting.
+**Time:** about two hours for the backup and the flashing. Most of it is waiting. Another half hour for the push-to-talk remote.
 
-**Checked:** the flashing steps were run on the owner's R1 on 18 and 19 Dec 2026, from an Apple Silicon Mac, starting from rabbitOS v2.3.1. It ended on CipherOS 7.0 (Android 16) and the owner reports it working. Not run on the hardware: the way back to rabbitOS, Rabbit's web Flash Tool, and everything about Ava and the satellite use. Those parts were checked against Rabbit's support pages, the Flash Tool's source, and the Ava, Ava Pro, CipherOS and community guide repositories on the same dates.
+**Checked:** the flashing steps were run on the owner's R1 on 18 and 19 Dec 2026, from an Apple Silicon Mac, starting from rabbitOS v2.3.1. It ended on CipherOS 7.0 (Android 16) and the owner reports it working. The push-to-talk remote (step 8) was run on the same R1 on 19 Dec 2026, against Home Assistant 2026.12.2, and the owner reports that spoken commands work. Not run on the hardware: the way back to rabbitOS, Rabbit's web Flash Tool, and everything about Ava and the satellite use. Those parts were checked against Rabbit's support pages, the Flash Tool's source, and the Ava, Ava Pro, CipherOS and community guide repositories on the same dates.
 
 The Rabbit R1 runs Android underneath its own software. Rabbit's [terms of use](https://www.rabbit.tech/terms-of-use) allow you to unlock and modify your own R1, at your own risk, and say that doing so ends the limited warranty for good. With rabbitOS replaced by a plain Android build, the R1 behaves like a small Android phone with a screen, mic, speaker, Wi-Fi and Bluetooth.
 
@@ -24,6 +24,10 @@ The ideas behind a voice satellite, on-device wake word and areas are in [step 6
 | Slots a and b | The R1 keeps two copies of its system, and each rabbitOS update goes into the one not in use. This R1 was on slot b. The Android build goes into slot a | [A/B updates (Android docs)](https://source.android.com/docs/core/ota/ab) |
 | Full backup | A copy of every partition, read over USB with mtkclient before anything is changed. It is your way back to rabbitOS, and it holds the R1's own calibration and identity data | [mtkclient](https://github.com/bkerler/mtkclient) |
 | Android battery optimisation | Android stops background apps to save power. Ava has to keep running to hear the wake word, so you exempt it in Android's settings | [Ava README](https://github.com/brownard/Ava) |
+| Launcher | The app Android shows as its home screen. Here a community launcher replaces the one CipherOS comes with, so the R1 starts on its own small screens and not on a phone's | [rabbit-r1-launcher README](https://github.com/andreaperaltro/rabbit-r1-launcher) |
+| Push-to-talk | You hold the side button while you speak and let go when you're done. Nothing listens the rest of the time, and there is no wake word | [The fork's README](https://github.com/rlucas92/rabbit-r1-launcher/tree/penguin-frog#penguin-frog-home-assistant) |
+| Long-lived access token | A long password that lets an app act as you in Home Assistant. You create it in your profile, and you can delete it there at any time | [Authentication (Home Assistant)](https://www.home-assistant.io/docs/authentication/) |
+| Key layout | A small file that tells Android which key a button sends. Android keeps the power key to itself, so the launcher's script makes the side button send a key that apps can read | [Key layout files (Android docs)](https://source.android.com/docs/core/interaction/input/key-layout-files) |
 
 ## What you need
 
@@ -38,12 +42,16 @@ The ideas behind a voice satellite, on-device wake word and areas are in [step 6
 | payload-dumper-go | Unpacks the CipherOS download into separate image files | [payload-dumper-go](https://github.com/ssut/payload-dumper-go) |
 | USB-C charger | The R1 stays plugged in once it is a satellite | |
 | Optional: a Bluetooth speaker | For louder replies than the R1's own small speaker | |
+| For the push-to-talk remote: the launcher fork | A fork of a community launcher for the R1, with the Penguin Frog page added. Its own repository, not this one | [rlucas92/rabbit-r1-launcher, branch `penguin-frog`](https://github.com/rlucas92/rabbit-r1-launcher/tree/penguin-frog) |
+| For the push-to-talk remote: Android SDK command-line tools and a JDK | To build the launcher. Platform 34, build tools 34.0.0 and JDK 21 were used | [sdkmanager](https://developer.android.com/tools/sdkmanager) |
 
 ### Optional items
 
 - [Slide charge dock and stand for the Rabbit R1](https://www.printables.com/model/1066521-slide-charge-dock-and-stand-for-rabbit-r1), a 3D-printable stand
 
-## How it works (satellite use)
+## How it works
+
+### Satellite use
 
 ```mermaid
 flowchart LR
@@ -51,6 +59,16 @@ flowchart LR
     R1 <-- "Wi-Fi: speech to hub,<br/>reply audio back" --> Hub["Pi 5 hub<br/>Assist pipeline"]
     R1 -. "Bluetooth (optional)" .-> Spk["Speaker"]
 ```
+
+### Push-to-talk use
+
+```mermaid
+flowchart LR
+    You(("You, holding<br/>the side button")) -- speech --> R1["Rabbit R1<br/>launcher + Penguin Frog page"]
+    R1 <-- "Wi-Fi: speech to hub,<br/>spoken reply back" --> Hub["Pi 5 hub<br/>Assist pipeline"]
+```
+
+The R1 records while you hold the button and sends the speech to the hub's Assist pipeline, the same one step 2 sets up. The reply comes back as audio and as text on the screen. Home Assistant sees a logged-in app, not a satellite device.
 
 ## Choices and alternatives
 
@@ -60,6 +78,8 @@ flowchart LR
 | How to unlock | **Rabbit's developer mode**, then `fastboot flashing unlock` | Tools that get around the lock | Rabbit supports this route, and it worked |
 | How to get into fastboot | **A short Python script** that sends `FASTBOOT` over USB | The **Enter Fastboot Mode** button in Rabbit's Flash Tool, in Chrome. mtkclient's `meta FASTBOOT` command | The script is what ran here. Rabbit's button sends the same text, according to the tool's source, but was not tried. mtkclient's command quit without sending anything |
 | The way back to rabbitOS | **Your own mtkclient backup** | **Flash Stock ROM** in Rabbit's Flash Tool | The tool's source shows it writes the v0.8.293 preloader and bootloader, which are older than the ones on an updated R1, and then locks the bootloader again. See [Notes and limits](#notes-and-limits) |
+| Push-to-talk app | **A fork of [rabbit-r1-launcher](https://github.com/andreaperaltro/rabbit-r1-launcher)** with a Penguin Frog page | [R1HA](https://github.com/itskenny0/R1HA), a full Home Assistant app for the R1. The Companion app's Assist | The launcher's screens are small web pages, so the look is easy to change, and it already reads the side button. R1HA starts a command with a tap on the screen and sets its look in code. It was read, not installed |
+| Wake word or button | **Button**, for now | Ava, which adds a wake word (step 7) | The button needs nothing running in the background and works today. Ava has not been tried on the R1 |
 
 CipherOS is a volunteer project. Its R1 build is a single beta from June 2025 with a June 2025 security patch level, and nothing newer has been published. That is acceptable for a device that stays on your home network, but don't put accounts you care about on it.
 
@@ -67,12 +87,13 @@ CipherOS is a volunteer project. Its R1 build is a single beta from June 2025 wi
 
 | Use | What it does | Needs |
 | --- | --- | --- |
+| **Push-to-talk voice remote** | Install the [launcher fork](https://github.com/rlucas92/rabbit-r1-launcher/tree/penguin-frog). Press the side button to open Penguin Frog, hold it and speak, let go. He answers out loud and on the screen. This is the use that has been run | Step 2's Assist pipeline, Wi-Fi, a long-lived access token |
 | **Second-room voice satellite** | Install the [Ava](https://github.com/brownard/Ava) app. It is experimental. Home Assistant sees the R1 as an ESPHome voice satellite, with local wake word detection using up to two microWakeWord models | Android 8 or later (the [Ava Pro](https://github.com/knoop7/Ava-Pro) fork says it supports Android 5.0 to 16), Wi-Fi in that room, optionally your speaker paired over Bluetooth |
 | **Small dashboard and remote** | Install the Home Assistant Companion app for touch control of the lights and frame, and to show the time and weather. CipherOS has no Google Play, so use the app's ["minimal" version](https://companion.home-assistant.io/docs/core/android-flavors/) from its GitHub releases. It leaves out location tracking and a few sensors | Steps 1, 3 and 4 for something to control |
 | **Hand-held voice remote** | Set Home Assistant Assist as the default assistant app in the Companion app and talk to it by the Android assistant gesture. Wake word is also documented, but **experimental** and needs Companion app **2026.2.3 or later** | Step 2's speech engines. A working assistant. Continuous listening drains the battery |
 | **Bluetooth proxy** | The [Ava Pro](https://github.com/knoop7/Ava-Pro) README describes an ESPHome Bluetooth proxy, so the R1 can forward Bluetooth devices, such as sensors, to Home Assistant | Only if you add Bluetooth devices later |
 
-The satellite use is the most useful, and it can replace buying hardware for step 6. Step 6's [Choices and alternatives](6-satellite.md#choices-and-alternatives) compares it with the other options.
+The push-to-talk remote is the only use that has been run. The satellite use adds a wake word, and it can replace buying hardware for step 6. Step 6's [Choices and alternatives](6-satellite.md#choices-and-alternatives) compares it with the other options.
 
 About Ava (read on 18 Dec 2026):
 
@@ -92,7 +113,7 @@ About Ava (read on 18 Dec 2026):
 
 ## Steps
 
-Steps 1 to 6 put Android on the R1 and were run on the owner's R1. Step 7 makes it a satellite and has not been run yet.
+Steps 1 to 6 put Android on the R1 and were run on the owner's R1. Step 7 makes it a satellite and has not been run yet. Step 8 makes it a push-to-talk remote and was run. Steps 7 and 8 don't depend on each other.
 
 In the commands, `<stock>` is the folder with the unpacked rabbitOS v0.8.293 files and `<cipheros>` is the folder with the unpacked CipherOS images.
 
@@ -225,26 +246,91 @@ Not run on the hardware yet.
 5. **Pair a Bluetooth speaker** if you want louder replies.
 6. **Test** "Okay Nabu, what time is it?" from where you'll actually talk.
 
+### 8. Make it a push-to-talk remote
+
+Run on the owner's R1 on 19 Dec 2026. The launcher is community software by one author, first published in December 2026, and the fork adds to it. Its [README](https://github.com/rlucas92/rabbit-r1-launcher/tree/penguin-frog) has the current details.
+
+1. **Install the build tools** on the computer. On a Mac with Homebrew:
+
+   ```
+   brew install --cask android-commandlinetools
+   sdkmanager "platforms;android-34" "build-tools;34.0.0"
+   ```
+
+2. **Pick a WebView on the R1.** CipherOS comes with one but selects none, and the launcher stops at start without it:
+
+   ```
+   adb shell cmd webviewupdate set-webview-implementation com.android.webview
+   ```
+
+3. **Build and install the launcher.** The script also makes it the home app:
+
+   ```
+   git clone -b penguin-frog https://github.com/rlucas92/rabbit-r1-launcher.git
+   cd rabbit-r1-launcher
+   export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+   export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+   bash build-install.sh
+   adb shell pm grant dev.andrea.r1launcher android.permission.RECORD_AUDIO
+   ```
+
+   At its first start the launcher asks for the R1's location and photos. Penguin Frog needs neither. Both were declined here.
+4. **Remap the side button** so apps can read it. The R1's interface restarts and comes back after about 25 seconds:
+
+   ```
+   bash button-remap.sh
+   ```
+
+5. **Create a long-lived access token** in Home Assistant: your profile, then **Security > Long-lived access tokens**.
+6. **Give the R1 the hub's address and the token.** Run this in a terminal, so the token is typed hidden:
+
+   ```
+   ./ha-setup.sh
+   ```
+
+   The address is `http://<hub address>:8123`, or without the port if your hub answers on port 80. Both are stored on the R1 only, encrypted.
+7. **Set the time zone.** With no SIM and no location, Android can't find it and the clock stays on UTC:
+
+   ```
+   adb shell cmd time_zone_detector set_auto_detection_enabled false
+   adb shell cmd time_zone_detector suggest_manual_time_zone --zone_id <your time zone>
+   ```
+
+   A time zone looks like `Europe/London`.
+8. **Test.** Press the side button to open Penguin Frog. Hold the button, say "What time is it?", and let go.
+
+To change how he looks, edit `apps/pfrog/index.html` in the fork: the colours are at the top, and he is a 16 x 16 grid of letters. The R1 keeps its own copy of each page from the first install, so send your change with `./push-app.sh pfrog`.
+
 ## Done when
 
 - [ ] A full backup of the R1 is saved, with checksums, outside this repository
 - [ ] `fastboot getvar unlocked` says `yes`
 - [ ] The R1 starts Android 16 and answers `adb`
 - [ ] The R1 stays on your home Wi-Fi
-- [ ] Ava shows in Home Assistant under the ESPHome integration, assigned to the Assist pipeline and the right area
-- [ ] "Okay Nabu, what time is it?" is answered from across that room
+- [ ] Satellite use: Ava shows in Home Assistant under the ESPHome integration, assigned to the Assist pipeline and the right area
+- [ ] Satellite use: "Okay Nabu, what time is it?" is answered from across that room
+- [ ] Push-to-talk use: a press of the side button opens Penguin Frog
+- [ ] Push-to-talk use: with the button held, "What time is it?" is answered out loud
 
 ## Notes and limits
 
 - **Going back to rabbitOS has not been tried.** The plan is to write your own backup back with mtkclient (`python mtk.py wl <backup folder>`). An owner reports that this fixed a boot loop on an Apple Silicon Mac ([R1 Escape issue 94](https://github.com/RabbitHoleEscapeR1/r1_escape/issues/94)). Whether Rabbit's services accept the R1 again afterwards is not known.
 - **Avoid Flash Stock ROM in Rabbit's Flash Tool on an updated R1.** Its source shows it writes the v0.8.293 preloader and bootloader and then locks the bootloader. An owner reports a boot loop that survived exactly that ([issue 96](https://github.com/RabbitHoleEscapeR1/r1_escape/issues/96), open, cause not known). An older report links a mismatched preloader to failed updates ([issue 75](https://github.com/RabbitHoleEscapeR1/r1_escape/issues/75)).
-- **The side button may not work.** Other owners report that on this CipherOS build ([issue 92](https://github.com/RabbitHoleEscapeR1/r1_escape/issues/92)). It was not checked here.
-- **Not checked one by one:** the mic, speaker, camera and scroll wheel. The owner's report is that the R1 works.
+- **The side button works on this R1.** Other owners report that it doesn't on this CipherOS build ([issue 92](https://github.com/RabbitHoleEscapeR1/r1_escape/issues/92)). Here it sends the power key, and after the launcher's remap apps can read it.
+- **Checked on this R1:** the side button, the scroll wheel and the mic. The owner reports that spoken commands work. Not checked: the camera, and how far away the mic hears.
+- **The scroll wheel sends volume keys on CipherOS.** The original launcher expects other keys. The fork accepts both.
+- **Push-to-talk is not a satellite.** Home Assistant doesn't list the R1 as a device, so there is no wake word, no announcements or timers on it, and a command carries no room. Ava (step 7) is the route to those.
+- **Hold-to-talk only works on Penguin Frog's page.** On other screens a hold opens the launcher's power menu, so press once first.
+- **adb needs no authorization on this build.** Anything on the same network could get a root shell while wireless debugging is on. Keep it off, and use the cable.
+- **The token crosses your Wi-Fi unencrypted** when the hub's address is plain `http`, as it does from a browser. The launcher allows `http` to any address for this.
+- **Undoing step 8 has not been tried.** The launcher's `button-revert.sh` puts the side button back, and `adb uninstall dev.andrea.r1launcher` removes the launcher.
 - **The fastboot script is not in this repository yet.** It waits for the R1's preloader to appear on USB and writes `FASTBOOT` to its serial port, which the preloader acknowledges.
 - **Other computers.** Everything here ran on macOS. The community guide covers Linux.
 
 ## Ideas to try next
 
+- **Change how Penguin Frog looks.** His page opens in a desktop browser, with the space bar as the side button: [the fork's README](https://github.com/rlucas92/rabbit-r1-launcher/tree/penguin-frog#penguin-frog-home-assistant).
+- **Hide Android's status bar** with the launcher's `kiosk.sh`. Not run here: [rabbit-r1-launcher README](https://github.com/andreaperaltro/rabbit-r1-launcher).
 - **Announce a message on the R1** with `assist_satellite.announce`: [Assist satellite integration](https://www.home-assistant.io/integrations/assist_satellite/). Ava lists announcements and conversations as implemented.
 - **Timers on the R1.** Ava lists timers as implemented; see [built-in sentences](https://www.home-assistant.io/voice_control/builtin_sentences/).
 - **Room-aware commands** through the R1's area: same built-in sentences page.
@@ -260,5 +346,8 @@ Not run on the hardware yet.
 - [R1 Escape](https://github.com/RabbitHoleEscapeR1/r1_escape), the earlier Android 13 route
 - [Rabbit R1 battery life (Rabbit support)](https://rabbit.tech/support/article/rabbit-r1-battery-life)
 - [Ava](https://github.com/brownard/Ava) · [Ava Pro fork](https://github.com/knoop7/Ava-Pro)
+- [The launcher fork, branch `penguin-frog`](https://github.com/rlucas92/rabbit-r1-launcher/tree/penguin-frog) · [rabbit-r1-launcher](https://github.com/andreaperaltro/rabbit-r1-launcher), the original · [R1HA](https://github.com/itskenny0/R1HA)
+- [Assist pipelines (Home Assistant developer docs)](https://developers.home-assistant.io/docs/voice/pipelines/) · [Authentication (Home Assistant)](https://www.home-assistant.io/docs/authentication/)
+- [Key layout files (Android docs)](https://source.android.com/docs/core/interaction/input/key-layout-files) · [sdkmanager](https://developer.android.com/tools/sdkmanager)
 - [Home Assistant: Assist on Android](https://www.home-assistant.io/voice_control/android/) · [Companion app versions for Android](https://companion.home-assistant.io/docs/core/android-flavors/)
 - [Assist satellite integration](https://www.home-assistant.io/integrations/assist_satellite/)
