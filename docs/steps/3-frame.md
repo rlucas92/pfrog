@@ -515,6 +515,11 @@ The frame holds the time between pictures, so a new rate has to be sent to it. T
     - trigger: state
       entity_id: input_number.frame_changes_per_day
       for: "00:01:00"
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ trigger.from_state is not none
+           and trigger.from_state.state not in ['unknown', 'unavailable'] }}
   actions:
     - action: script.frame_wake
       response_variable: wake
@@ -530,7 +535,7 @@ The frame holds the time between pictures, so a new rate has to be sent to it. T
             entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
 ```
 
-It waits a minute after your last change, so dragging a slider sends one request, not ten.
+It waits a minute after your last change, so dragging a slider sends one request, not ten. The condition keeps it from waking the frame when the helper only gets its value back after a restart.
 
 | Frame changes per day | Time between pictures | A gallery of 30 lasts |
 | --- | --- | --- |
@@ -546,7 +551,7 @@ Not confirmed: whether sending `/show` again redraws the screen or starts the ga
 
 To change the rate, set **Frame changes per day**: find it under **Settings > Devices & services > Helpers**, or add it to a dashboard. A minute later the hub wakes the frame and sends the new time between pictures.
 
-To change it by voice as well, add this automation. It only sets the helper, and the automation above does the rest. Not run on the hub:
+To change it by voice as well, add this automation. It only sets the helper, and the automation above does the rest. On the owner's hub the sentence was tried typed into Assist, not spoken:
 
 ```yaml
 - id: frame_change_rate_by_voice
