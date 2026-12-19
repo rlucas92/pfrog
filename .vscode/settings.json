@@ -1,0 +1,16 @@
+{
+    "githubIssues.queries": [
+        {
+            "label": "Todo",
+            "query": "is:open label:todo repo:${owner}/${repository} sort:created-desc"
+        },
+        {
+            "label": "Ideas",
+            "query": "is:open label:enhancement repo:${owner}/${repository} sort:created-desc"
+        },
+        {
+            "label": "Unlabelled",
+            "query": "is:open no:label repo:${owner}/${repository} sort:created-desc"
+        }
+    ]
+}

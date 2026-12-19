@@ -56,6 +56,8 @@ The speaker is driven by the ReSpeaker rather than the Pi, so the board knows wh
 
 ## 2a. Software: speech engines, tested by typing
 
+* [Piper example voices](https://rhasspy.github.io/piper-samples/#en_US-lessac-high)
+
 1. Add the OHF apps repository: **Settings > Apps > Install app**, the menu button at the top right, **Repositories**, **Add**, and enter `https://github.com/OHF-Voice/apps`. You may need **Check for updates** in the same menu before the apps show.
 2. Install **Speech-to-Phrase**. The store may list two apps with that name: one under **OHF Apps** (version 2.x, the one to pick) and one in the core store (version 1.4.5). Install only one of them. Start it and turn on **Start on boot**.
 3. Install **Piper** from the core store, which speaks the replies. Start it and turn on **Start on boot**.
