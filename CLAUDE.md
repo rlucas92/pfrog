@@ -8,7 +8,7 @@ pfrog (Penguin Frog) is a home hub: a Raspberry Pi 5 running Home Assistant OS t
 
 This is the main repository for everything related to the project: the documentation, and any custom code or plugins the project needs (for example a Home Assistant integration, an ESPHome device configuration, or a script that prepares pictures for the frame).
 
-So far it holds documentation only. There is no code, build or test suite yet; see [Code and plugins](#code-and-plugins) for where the first pieces go.
+So far it holds documentation and one script. There is no build or test suite; see [Code and plugins](#code-and-plugins) for where code goes.
 
 ## Who Penguin Frog is
 
@@ -28,7 +28,8 @@ When the owner asks for names, sample phrases, spoken replies or other examples,
 | `archive/` | The parts list for the first, dropped design. Leave it as it is |
 | `.claude/skills/idea/` | The `/idea <text>` command, which saves an idea as a GitHub issue labelled `enhancement`, then has a background agent research it and comment on the issue |
 | `.claude/skills/todo/` | The `/todo <text or issue number>` command, which saves a task as a GitHub issue labelled `todo`, or turns an idea issue into one, then has a background agent add the steps to the issue |
-| Code directories | None yet. See [Code and plugins](#code-and-plugins) |
+| `scripts/` | Standalone scripts for the hub, with a `README.md`. So far `prepare_frame_picture.py`, which step 3 uses to edit pictures for the frame. Check it with `--self-test` (needs Pillow) |
+| Other code directories | None yet. See [Code and plugins](#code-and-plugins) |
 
 The parts list is a Claude Sheet: https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq. The repo links to it and keeps no copy, so don't add a parts file here.
 
@@ -36,7 +37,7 @@ The parts list is a Claude Sheet: https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9E
 
 ## Code and plugins
 
-No code is in the repo yet. When adding some:
+The only code so far is in `scripts/`. When adding more:
 
 - Give each piece its own top-level directory, named for what it is. Defaults, unless the owner says otherwise:
   - `custom_components/<domain>/` for a Home Assistant integration. The Marketplace (formerly HACS) expects this path at the root of the repo, and manages only one integration per repo ([HACS requirements](https://hacs.xyz/docs/publish/integration)).
