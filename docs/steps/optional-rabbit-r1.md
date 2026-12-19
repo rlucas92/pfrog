@@ -28,6 +28,10 @@ The ideas behind a voice satellite, on-device wake word and areas are in [step 6
 | USB-C charger | The R1 stays plugged in | |
 | Optional: a Bluetooth speaker | For louder replies than the R1's own small speaker | |
 
+### Optional Items
+
+* https://www.printables.com/model/1066521-slide-charge-dock-and-stand-for-rabbit-r1
+
 ## How it works (satellite use)
 
 ```mermaid
