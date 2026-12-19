@@ -6,7 +6,7 @@
 
 **Needs:** the hub from step 1. Step 2 for the voice command.
 
-**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. The steps on this page have not been run on the frame or the hub as written. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
+**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. The other steps have not been run on the frame or the hub as written. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
 
 ## Battery rules
 
@@ -14,10 +14,10 @@ Everything on this page follows these. They come from the vendor's docs and from
 
 | Rule | Why |
 | --- | --- |
-| No scheduled check-ins | A check-in means waking, joining Wi-Fi and waiting for an answer. The frame changes pictures from its own gallery instead |
+| No scheduled check-ins | A check-in means waking, joining Wi-Fi and waiting for the hub to answer. The frame changes pictures from its own gallery instead. It still joins Wi-Fi at each change (seen in [section 3](#3-test-the-frames-own-slideshow)'s test), so every change has a cost |
 | One wake per refill | The hub prepares every picture while the frame is asleep, then uploads them back to back |
 | Every exchange ends with sleep | Left alone, the frame stays on Wi-Fi until its max idle time runs out |
-| A short max idle time | It limits the cost of a wake that nothing ends |
+| A short max idle time | It limits the cost of a wake that nothing ends. The frame's own picture changes don't seem to wait for it: one timed change kept the frame on Wi-Fi for about 40 seconds |
 | Only two things on the hub wake the frame | The refill and "next picture". The integration's auto wake stays off, so nothing else can |
 | The battery is read during wakes that happen anyway | A reading needs the frame awake, so never wake it just to look |
 | Stay out of the BLOOMIN8 app | Opening the frame there wakes it |
@@ -164,6 +164,8 @@ With this off, pictures pushed through the vendor's cloud API no longer reach th
 
 The whole page rests on one thing the vendor doesn't document: that a gallery slideshow moves on by itself while the frame sleeps. Test it by hand with three pictures before building anything on the hub. It takes about 15 minutes.
 
+On the owner's frame (firmware 1.8.46) it worked on 19 Dec 2026: with a 10 minute interval, the frame woke by itself after 10 minutes, joined Wi-Fi and drew a gallery picture, then went on to the second picture. At one change timed with `ping`, it stayed on Wi-Fi for about 40 seconds, well under its 2 minute max idle time.
+
 1. Prepare three pictures on your computer:
 
    ```sh
@@ -256,8 +258,8 @@ The vendor's integration is custom software, so take a backup first.
    | Field | Value | Why |
    | --- | --- | --- |
    | **IP Address** | The frame's address | |
-   | **Display Name** | `Frame` | The entity names on this page assume it. With another name, replace `frame` in every entity ID below |
-   | **Bluetooth MAC Address (optional)** | The frame's Bluetooth address, written `AA:BB:CC:DD:EE:FF` | Without it there is no **Wake (Bluetooth)** button |
+   | **Display Name** | Leave it as `BLOOMIN8 E-Ink Canvas` | With that name, and the frame put in the area **Living Room** when setup ends, the entity IDs start with `living_room_bloomin8_e_ink_canvas_`, as on this page. With another name or area, replace that part in every entity ID below |
+   | **Bluetooth MAC Address (optional)** | The frame's Bluetooth address, in capitals with colons: `AA:BB:CC:DD:EE:FF`. If the form offers a list of Bluetooth devices, pick the frame there and leave this field empty | Without it there is no **Wake (Bluetooth)** button. The frame's device info gives the address as `bt_mac` with no colons. Entered that way, it is saved, the wake fails every time, and Home Assistant offers the frame as a new device each time it wakes |
    | **Auto wake via BLE before API calls** | Off | See the [battery rules](#battery-rules) |
    | **Display Orientation** | Portrait | |
 
@@ -265,12 +267,12 @@ The vendor's integration is custom software, so take a backup first.
 
    | Entity | Used for |
    | --- | --- |
-   | `media_player.frame_media_player` | The target of the integration's actions |
-   | `button.frame_wake_bluetooth` | Waking the frame. It is only created when a Bluetooth address is set and the hub has working Bluetooth at setup |
-   | `sensor.frame_battery` | The battery at the last time the frame was read. It keeps that value while the frame sleeps |
-   | `select.frame_max_idle_time` | How long the frame stays awake with no requests |
+   | `media_player.living_room_bloomin8_e_ink_canvas_media_player` | The target of the integration's actions |
+   | `button.living_room_bloomin8_e_ink_canvas_wake_bluetooth` | Waking the frame. It is only created when a Bluetooth address is set and the hub has working Bluetooth at setup |
+   | `sensor.living_room_bloomin8_e_ink_canvas_battery` | The battery at the last time the frame was read. It keeps that value while the frame sleeps |
+   | `select.living_room_bloomin8_e_ink_canvas_max_idle_time` | How long the frame stays awake with no requests |
 
-   The IDs are worked out from the integration's code, not read from a hub. Check yours under **Settings > Tools > States**.
+   The IDs are read from the owner's hub. Check yours under **Settings > Tools > States**.
 5. While the frame is still awake, set **Max Idle Time** to **1 minute**. The integration's notes say a very low value can make the frame fall asleep between actions, so don't go lower.
 6. If BLOOMIN8 Pull is installed from an earlier version of this page, remove it: delete the `bloomin8_pull:` block from `configuration.yaml` and its token from `secrets.yaml`, uninstall it in the Marketplace, and restart.
 
@@ -282,10 +284,12 @@ Things to know about the integration:
 
 ### 5. Test the Bluetooth wake
 
-The refill on a schedule and "next picture" both need the hub to wake the frame. The one attempt logged on the owner's hub failed with "not found in HA Bluetooth cache or not connectable", so test this before building on it.
+The refill on a schedule and "next picture" both need the hub to wake the frame. Test this before building on it.
+
+On the owner's hub (a Pi 5 using its own Bluetooth) it works: on 19 Dec 2026 the frame answered 8 seconds after the press, from sleep. The earlier attempts had all failed with "not found in HA Bluetooth cache or not connectable", because the Bluetooth address was saved without colons. That was two wakes in a row, so how often it works over weeks is still to be seen.
 
 1. Make sure the frame is asleep: leave it alone for a few minutes with the app closed.
-2. On the frame's device page, press **Wake (Bluetooth)**. The press sends the signal, waits 4 seconds, then tries to read the frame up to three times. It can take about 25 seconds.
+2. On the frame's device page, press **Wake (Bluetooth)**. The press sends the signal, waits 4 seconds, then tries to read the frame up to three times. It can take about 25 seconds. On the owner's hub it returned after 7.
 3. From your computer, check the frame answers:
 
    ```sh
@@ -297,10 +301,11 @@ The refill on a schedule and "next picture" both need the hub to wake the frame.
 
 If it fails:
 
-1. Go to **Settings > Connectivity > Bluetooth** and check the hub's adapter is listed.
-2. Open the **Bluetooth Advertisement Monitor** from that page and look for the frame's Bluetooth address. If it isn't there, the hub doesn't hear the frame.
-3. Move the hub and the frame closer for one test. Home Assistant's docs say to keep an adapter away from USB 3 devices, Wi-Fi access points and metal cases, and that a connection can take "thirty seconds or more".
-4. If it works up close but not in place, add an ESPHome Bluetooth proxy near the frame. See [Ideas to try next](#ideas-to-try-next).
+1. Check how the Bluetooth address is saved. On the integration's entry, select **Reconfigure**. The address must be in capitals with colons, like the one in the list of Bluetooth devices on that form. If it isn't, correct it and submit. This is the cause if the log says "not found in HA Bluetooth cache or not connectable", or if Home Assistant keeps offering the frame as a new device. Dismiss the leftover **Discovered** card afterwards.
+2. Go to **Settings > Connectivity > Bluetooth** and check the hub's adapter is listed.
+3. Open the **Bluetooth Advertisement Monitor** from that page and look for the frame's Bluetooth address. If it isn't there, the hub doesn't hear the frame.
+4. Move the hub and the frame closer for one test. Home Assistant's docs say to keep an adapter away from USB 3 devices, Wi-Fi access points and metal cases, and that a connection can take "thirty seconds or more".
+5. If it works up close but not in place, add an ESPHome Bluetooth proxy near the frame. See [Ideas to try next](#ideas-to-try-next).
 
 Without a Bluetooth wake, the gallery still works and the frame still changes pictures by itself. The refill needs you to wake the frame with the app and run the script by hand. "Next picture" by voice does not work.
 
@@ -391,7 +396,7 @@ Not confirmed, so treat these as part of the test:
        - action: button.press
          continue_on_error: true
          target:
-           entity_id: button.frame_wake_bluetooth
+           entity_id: button.living_room_bloomin8_e_ink_canvas_wake_bluetooth
        - action: shell_command.frame_wait_awake
          response_variable: probe
        - variables:
@@ -455,10 +460,10 @@ Not confirmed, so treat these as part of the test:
            timestamp: "{{ now().timestamp() }}"
        - action: bloomin8_eink_canvas.refresh_device_info
          target:
-           entity_id: media_player.frame_media_player
+           entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
        - action: bloomin8_eink_canvas.sleep
          target:
-           entity_id: media_player.frame_media_player
+           entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
    ```
 
 3. Add the automation to `automations.yaml`. It looks once a night, and refills when the frame has shown the whole gallery:
@@ -489,7 +494,7 @@ How it behaves:
 - **The wake fails:** the script stops before any upload and the frame keeps playing its old gallery. A sleeping frame spends nothing on that. **Frame last refill** isn't set, so the automation tries again the next night.
 - **An upload fails part way:** the frame is left awake with a mix of old and new pictures, and falls asleep after its max idle time. Run the script again.
 - **The file names are `001.jpg` up to the gallery size,** and each refill replaces them. So the frame's storage doesn't grow.
-- **If you lower the gallery size,** the higher-numbered pictures stay on the frame. Clear the gallery once, with the frame awake: under **Settings > Tools > Actions**, perform `bloomin8_eink_canvas.delete_gallery` and then `bloomin8_eink_canvas.create_gallery`, each with the target `media_player.frame_media_player` and the data `name: album`. Then run the refill.
+- **If you lower the gallery size,** the higher-numbered pictures stay on the frame. Clear the gallery once, with the frame awake: under **Settings > Tools > Actions**, perform `bloomin8_eink_canvas.delete_gallery` and then `bloomin8_eink_canvas.create_gallery`, each with the target `media_player.living_room_bloomin8_e_ink_canvas_media_player` and the data `name: album`. Then run the refill.
 - **A picture you add to the album** reaches the frame at the next refill. Run the script by hand to get it sooner. That costs one wake.
 
 Check these the first time:
@@ -519,10 +524,10 @@ The frame holds the time between pictures, so a new rate has to be sent to it. T
         - delay: "00:00:45"
         - action: bloomin8_eink_canvas.refresh_device_info
           target:
-            entity_id: media_player.frame_media_player
+            entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
         - action: bloomin8_eink_canvas.sleep
           target:
-            entity_id: media_player.frame_media_player
+            entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
 ```
 
 It waits a minute after your last change, so dragging a slider sends one request, not ten.
@@ -538,6 +543,37 @@ It waits a minute after your last change, so dragging a slider sends one request
 More changes a day cost more battery: each one is a wake and a screen refresh, and the gallery runs out sooner, so refills come more often too. The vendor's battery figure is for one change a day. Raise **Frame gallery size** along with the rate if you want fewer refills. Section 11 gives you the real cost.
 
 Not confirmed: whether sending `/show` again redraws the screen or starts the gallery from its first picture. Section 3, item 7 is where you find out. If the wake fails, the new rate is not sent, and the next refill sends it.
+
+To change the rate, set **Frame changes per day**: find it under **Settings > Devices & services > Helpers**, or add it to a dashboard. A minute later the hub wakes the frame and sends the new time between pictures.
+
+To change it by voice as well, add this automation. It only sets the helper, and the automation above does the rest. Not run on the hub:
+
+```yaml
+- id: frame_change_rate_by_voice
+  alias: "Frame: change rate by voice"
+  triggers:
+    - trigger: conversation
+      command: "change the (picture|photo) once a day"
+      id: "1"
+    - trigger: conversation
+      command: "change the (picture|photo) twice a day"
+      id: "2"
+    - trigger: conversation
+      command: "change the (picture|photo) four times a day"
+      id: "4"
+    - trigger: conversation
+      command: "change the (picture|photo) six times a day"
+      id: "6"
+  actions:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.frame_changes_per_day
+      data:
+        value: "{{ trigger.id | int }}"
+    - set_conversation_response: "Okay. I'll tell the frame in a minute."
+```
+
+Each rate is its own fixed sentence, because Speech-to-Phrase only knows sentences it has been trained on. Add a trigger for any other rate you want. Then "Penguin Frog, change the picture twice a day" works.
 
 ### 10. Next picture by voice
 
@@ -558,14 +594,14 @@ The pictures are already on the frame, so this sends none. It wakes the frame, t
              error: true
        - action: bloomin8_eink_canvas.show_next
          target:
-           entity_id: media_player.frame_media_player
+           entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
        - delay: "00:00:45"
        - action: bloomin8_eink_canvas.refresh_device_info
          target:
-           entity_id: media_player.frame_media_player
+           entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
        - action: bloomin8_eink_canvas.sleep
          target:
-           entity_id: media_player.frame_media_player
+           entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
    ```
 
 2. Add the automation to `automations.yaml`:
@@ -601,7 +637,7 @@ Why it is built this way:
 The page removes the wakes it can. What is left has to be measured, because the vendor gives no figures.
 
 - **Ignore readings taken on the charger.** On 19 Dec 2026 the frame read 55%, then 100% while charging, then 55% again 34 minutes later. It probably reports 100% whenever it's plugged in.
-- **Don't wake the frame to read the battery.** `sensor.frame_battery` updates at each refill and each "next picture", because both read the frame before it sleeps. Look at the sensor's history after two refills.
+- **Don't wake the frame to read the battery.** `sensor.living_room_bloomin8_e_ink_canvas_battery` updates at each refill and each "next picture", because both read the frame before it sleeps. Look at the sensor's history after two refills.
 - **The reading is a whole percent.** One percent is about 100 mAh, so a single refresh won't show. Measure over many.
 
 [Frame battery](../frame-battery.md) has the findings so far, the tests that give a cost per refresh and per hour awake, and the sum for days per charge.
@@ -643,7 +679,7 @@ A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not
 ## Ideas to try next
 
 - **An ESPHome Bluetooth proxy near the frame.** A small ESP32 board that passes the hub's Bluetooth wake on. Home Assistant recommends one over a built-in adapter. [Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)
-- **A low-battery message.** An automation with a numeric state trigger on `sensor.frame_battery`, sending a phone message through the [Companion app](https://companion.home-assistant.io/docs/notifications/notifications-basic/).
+- **A low-battery message.** An automation with a numeric state trigger on `sensor.living_room_bloomin8_e_ink_canvas_battery`, sending a phone message through the [Companion app](https://companion.home-assistant.io/docs/notifications/notifications-basic/).
 - **Refill by voice.** A sentence trigger that starts `script.frame_refill_gallery`, for when you've just added pictures to the album. It costs one wake.
 - **Switch albums.** One Album Slideshow entry per album, a dropdown helper that picks the camera, and a refill after each switch. Each switch costs one wake.
 - **Send the current picture to your phone.** The hub would have to read the frame's **Current Image** sensor during a wake to know which picture it is, then send its copy from `/media/frame/gallery/`.
