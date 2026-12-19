@@ -33,7 +33,7 @@ When the owner asks for names, sample phrases, spoken replies or other examples,
 
 The parts list is a Claude Sheet: https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq. The repo links to it and keeps no copy, so don't add a parts file here.
 
-The Rabbit R1's launcher is its own repository, a fork of a community project: https://github.com/rlucas92/rabbit-r1-launcher (branch `penguin-frog`). It holds the Penguin Frog push-to-talk page. `docs/steps/optional-rabbit-r1.md` links to it, and no copy is kept here.
+The Rabbit R1's launcher is its own repository, a fork of a community project: https://github.com/rlucas92/rabbit-r1-launcher (branch `penguin-frog`). It holds the Penguin Frog push-to-talk page and the Rooms pages for lights and switches. `docs/steps/optional-rabbit-r1.md` links to it, and no copy is kept here.
 
 `.gitignore` is GitHub's Python template. It ignores directories named `parts/`, `lib/`, `build/`, `dist/` and `downloads/`, among others, so don't put docs or code in directories with those names.
 
