@@ -48,7 +48,7 @@ Add the OHF-Voice app repository, install Speech-to-Phrase and Piper, and test c
 
 ### 3. Set up the frame
 
-Add the community BLOOMIN8 Pull integration through the Marketplace (formerly HACS), list the frame by its device ID in `configuration.yaml`, fill a folder with a few prepared pictures, then point the frame at the hub and set its wake schedule. Once that works, assign a Google Photos album: the hub takes the album's next picture before each wake and edits it for the frame with a script from this repo. Then add the slideshow's settings, album switching by voice, a command that sends the current picture to your phone, and a pause for when nobody is home. You finish with the frame changing pictures on its own, and its battery level showing in Home Assistant.
+Turn off the frame's check-ins, then test by hand that it plays a gallery of pictures by itself while asleep. Add BLOOMIN8's integration through the Marketplace (formerly HACS) and test waking the frame over Bluetooth. Then assign a Google Photos album: a refill script takes a batch of pictures from it, edits each one with a script from this repo, wakes the frame once and uploads them. Two settings hold how often the picture changes and how many pictures the frame keeps. You finish with the frame changing pictures on its own, asleep nearly all the time, "Penguin Frog, next picture" working by voice, and a way to measure the battery. See also [Frame battery](frame-battery.md).
 
 [Detailed steps](steps/3-frame.md)
 

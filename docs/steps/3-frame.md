@@ -2,9 +2,27 @@
 
 [Back to the guide](../guide.md) · Previous: [Step 2](2-voice.md) · Next: [Step 4: Lights](4-lights.md)
 
-**Goal:** the frame wakes on a schedule and shows the next picture from a Google Photos album you chose, edited for e-ink by the hub. You can change the slideshow's settings, switch albums by voice, have the current picture sent to your phone, and the slideshow pauses when nobody is home.
+**Goal:** the frame keeps a gallery of pictures from your Google Photos album on itself and changes the picture on its own timer, with the battery in mind. The hub refills the gallery now and then, in one short wake. "Penguin Frog, next picture" changes the picture when you ask.
 
-**Checked:** against the BLOOMIN8 Pull 0.2.3 README and code, the vendor's Schedule Pull API document (last updated 2025-12-22), the vendor's device API reference, the vendor's Home Assistant integration 1.7.0, the BLOOMIN8 product page, FAQ and app listing (1.5.1), the Home Assistant 2026.12 docs (Marketplace, HTTP, Google Photos, camera, shell command, zone, helpers, sentence trigger), the Companion app's notification docs, Google's Photos API docs and the Album Slideshow 1.19.1 docs and code, on 19 Dec 2026. Nothing here has been run on the real frame or hub. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
+**Needs:** the hub from step 1. Step 2 for the voice command.
+
+**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. The steps on this page have not been run on the frame or the hub as written. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
+
+## Battery rules
+
+Everything on this page follows these. They come from the vendor's docs and from the findings in [Frame battery](../frame-battery.md).
+
+| Rule | Why |
+| --- | --- |
+| No scheduled check-ins | A check-in means waking, joining Wi-Fi and waiting for an answer. The frame changes pictures from its own gallery instead |
+| One wake per refill | The hub prepares every picture while the frame is asleep, then uploads them back to back |
+| Every exchange ends with sleep | Left alone, the frame stays on Wi-Fi until its max idle time runs out |
+| A short max idle time | It limits the cost of a wake that nothing ends |
+| Only two things on the hub wake the frame | The refill and "next picture". The integration's auto wake stays off, so nothing else can |
+| The battery is read during wakes that happen anyway | A reading needs the frame awake, so never wake it just to look |
+| Stay out of the BLOOMIN8 app | Opening the frame there wakes it |
+
+The vendor gives one battery figure: "1-3 years on a daily refresh basis". It gives none for a wake, a Wi-Fi join or a minute awake. So this page removes the wakes it can, and [section 11](#11-measure-the-battery) measures the rest.
 
 ## Concepts
 
@@ -12,189 +30,281 @@ This step leans on a few ideas. Skim the table first, then follow the links when
 
 | Concept | What it means here | Read more |
 | --- | --- | --- |
-| Custom integration and the Marketplace | BLOOMIN8 Pull is community code that adds a new integration to Home Assistant. From Home Assistant 2026.11 the HACS store is built in as the **Marketplace**. | [Integrations and apps](../home-assistant-quickstart.md#integrations-and-apps-are-different-things), [Marketplace](https://www.home-assistant.io/integrations/marketplace/) |
-| `configuration.yaml` and secrets | BLOOMIN8 Pull has no setup screen, so you configure it in a YAML file. The token goes in `secrets.yaml` and is referred to as `!secret`. | [Interface or YAML](../home-assistant-quickstart.md#interface-or-yaml), [Secrets](https://www.home-assistant.io/docs/configuration/secrets/) |
-| The `/media` folder | Where your prepared pictures live on the hub. | [Local media](https://www.home-assistant.io/more-info/local-media/setup-media/) |
-| `/config/www` served at `/local/` | Home Assistant serves files in this folder at `/local/`, with no login. The frame downloads its picture from there. | [HTTP integration](https://www.home-assistant.io/integrations/http/) |
-| Sensor, binary sensor and switch entities | The integration shows the battery as a sensor, the last check-in result as a binary sensor, and a pause control as a switch. | [Entities](../home-assistant-quickstart.md#entities) |
-| Pull versus push | The frame sleeps most of the time, so it can't be sent anything. It wakes, asks the hub, and sleeps again. A push model needs the frame awake. | [Vendor's Schedule Pull API](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component/blob/main/docs/Schedule_Pull_API.md) |
-| Helper | A value you create inside Home Assistant, with no device behind it. Here: a dropdown that holds the album, and three numbers for the color settings. | [Core concepts](../home-assistant-quickstart.md#core-concepts), [Dropdown](https://www.home-assistant.io/integrations/input_select/), [Number](https://www.home-assistant.io/integrations/input_number/) |
-| Sentence trigger | An automation that starts when you say or type a sentence. Here: switching albums, and asking for the picture on your phone. | [Adding a command](../home-assistant-quickstart.md#adding-a-command) |
-| Shell command | An action that runs a command inside Home Assistant's own container. Here it runs the script that edits each picture. | [Shell command](https://www.home-assistant.io/integrations/shell_command/) |
-| Notification attachment | The Home Assistant app on your phone can show a picture inside a notification. | [Attachments](https://companion.home-assistant.io/docs/notifications/notification-attachments/) |
-| Zone and presence | `zone.home` counts the people at home, from the location each phone's Home Assistant app shares. | [Zone](https://www.home-assistant.io/integrations/zone/), [Presence detection](https://www.home-assistant.io/getting-started/presence-detection/) |
-| Why e-ink color needs prepared pictures | Spectra 6 shows six colors and makes the rest by dithering, so a photo looks dull unless you resize it and lift its brightness and saturation first. | [E Ink Spectra 6](https://www.eink.com/brand/detail/Spectra6), [BLOOMIN8 product page](https://bloomin8.com/products/bloomin8-eink-canvas) |
+| Gallery | A folder of pictures stored on the frame. The frame can play one as a slideshow, changing the picture every so many seconds | [Show](https://bloomin8.readme.io/reference/post_show.md), [Upload](https://bloomin8.readme.io/reference/post_upload.md) |
+| Deep sleep and max idle time | The frame is asleep nearly all the time and can't be reached over Wi-Fi then. Once awake, it goes back to sleep after the max idle time with no requests, or at once when told to | [Device info](https://bloomin8.readme.io/reference/get_deviceinfo.md), [Sleep](https://bloomin8.readme.io/reference/post_sleep.md) |
+| Bluetooth wake | The hub sends the sleeping frame a short Bluetooth signal, and the frame joins Wi-Fi. The integration calls it best effort | [Vendor integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component), [Bluetooth in Home Assistant](https://www.home-assistant.io/connectivity/bluetooth/) |
+| Custom integration and the Marketplace | The vendor's integration doesn't ship with Home Assistant. From Home Assistant 2026.11 the HACS store is built in as the **Marketplace** | [Integrations and apps](../home-assistant-quickstart.md#integrations-and-apps-are-different-things), [Marketplace](https://www.home-assistant.io/integrations/marketplace/) |
+| Helper | A value you create inside Home Assistant, with no device behind it. Here: how many times a day the picture changes, how many pictures the gallery holds, and when it was last refilled | [Core concepts](../home-assistant-quickstart.md#core-concepts), [Number](https://www.home-assistant.io/integrations/input_number/), [Date and time](https://www.home-assistant.io/integrations/input_datetime/) |
+| Shell command | An action that runs a command inside Home Assistant's own container. Here it edits each picture and uploads it with `curl` | [Shell command](https://www.home-assistant.io/integrations/shell_command/) |
+| RESTful command | An action that sends one web request. Here it starts the gallery slideshow | [RESTful command](https://www.home-assistant.io/integrations/rest_command/) |
+| Script | A named list of actions you can run from the interface, an automation or another script | [Scripts](https://www.home-assistant.io/integrations/script/) |
+| Sentence trigger | An automation that starts when you say or type a sentence | [Adding a command](../home-assistant-quickstart.md#adding-a-command) |
+| `configuration.yaml` | Where the shell and RESTful commands are set | [Interface or YAML](../home-assistant-quickstart.md#interface-or-yaml) |
+| Why e-ink color needs prepared pictures | Spectra 6 shows six colors and makes the rest by dithering, so a picture has to be the right size, and may need more color | [E Ink Spectra 6](https://www.eink.com/brand/detail/Spectra6), [BLOOMIN8 product page](https://bloomin8.com/products/bloomin8-eink-canvas) |
 
 ## What you need
 
 | Item | Notes | Spec / docs |
 | --- | --- | --- |
-| BLOOMIN8 E-Ink Canvas 13.3" (1st Gen) | 1200 x 1600 six-color (Spectra 6) e-ink, 10,000 mAh battery, 2.4 GHz Wi-Fi | [Product page](https://bloomin8.com/products/bloomin8-eink-canvas) |
+| BLOOMIN8 E-Ink Canvas 13.3" (1st Gen) | 1200 x 1600 six-color (Spectra 6) e-ink, 10,000 mAh battery, 32 GB of storage, 2.4 GHz Wi-Fi, Bluetooth 5.2 LE | [Product page](https://bloomin8.com/products/bloomin8-eink-canvas) |
 | USB-C charger | To charge the frame before setup | |
-| BLOOMIN8 phone app | To wake the frame and join it to Wi-Fi | |
-| The Home Assistant Marketplace (formerly HACS) | Built in from Home Assistant 2026.11, under **Settings > Marketplace**. On 2026.10 and older you install the **Get HACS** app first | [Marketplace](https://www.home-assistant.io/integrations/marketplace/), [HACS and the Marketplace](https://www.hacs.xyz/docs/marketplace/) |
-| A GitHub account | The Marketplace needs a GitHub connection to add a repository that isn't in its catalog, and BLOOMIN8 Pull isn't. The connection can only read public information | [Marketplace: connecting GitHub](https://www.home-assistant.io/integrations/marketplace/#connecting-github) |
-| The hub's reserved address | From step 1 | |
-| A computer on the same network | To run the `curl` commands below | |
-| A Google Photos album shared by link | One per album you want on the frame. Anyone with the link can see it | [Album Slideshow: Google Photos](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md#google-photos) |
-| `prepare_frame_picture.py` | This repo's script that fits and color-adjusts each picture. You copy it to the hub in section 8 | [`scripts/`](../../scripts/README.md) |
-| The Home Assistant app on each person's phone | For the picture notification, and with location sharing on, for pausing when nobody is home | [Companion app](https://companion.home-assistant.io/) |
+| BLOOMIN8 phone app | To join the frame to Wi-Fi, and to wake it during setup. After setup, leave it closed | |
+| The hub's Bluetooth, in range of the frame | The hub wakes the frame over Bluetooth. Home Assistant OS sets up Bluetooth by itself. Home Assistant's Bluetooth page lists the built-in adapters of the Pi 3B+ and 4B and says they "may limit their performance". It doesn't name the Pi 5. [Section 5](#5-test-the-bluetooth-wake) tests it | [Bluetooth](https://www.home-assistant.io/connectivity/bluetooth/) |
+| The Home Assistant Marketplace (formerly HACS) | Built in from Home Assistant 2026.11, under **Settings > Marketplace** | [Marketplace](https://www.home-assistant.io/integrations/marketplace/) |
+| A GitHub account | Only if the integration isn't in the Marketplace catalog and you add it by link | [Marketplace](https://www.home-assistant.io/integrations/marketplace/) |
+| A computer on the same network | To run the commands below. It needs `curl`, Python 3 with Pillow (`pip install pillow`), and a copy of this repository | |
+| A Google Photos album shared by link | Anyone with the link can see it | [Album Slideshow: Google Photos](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md#google-photos) |
+| `prepare_frame_picture.py` | This repo's script that fits each picture to the frame. You copy it to the hub in section 7 | [`scripts/`](../../scripts/README.md) |
+
+### Shell variables
+
+Every command on this page runs as you paste it, from the root of this repository, once these two variables are set. Put your own values in once. Don't commit them.
+
+```sh
+export BLOOMIN8_FRAME_HOST="<frame address>"
+export BLOOMIN8_TEST_PICTURES="<folder with three or more .jpg photos>"
+```
+
+| Variable | Holds |
+| --- | --- |
+| `BLOOMIN8_FRAME_HOST` | The frame's reserved address on your network, from section 1 |
+| `BLOOMIN8_TEST_PICTURES` | A folder on your computer with at least three photos whose names end in `.jpg`. Section 3 uses the first three |
+
+Home Assistant's YAML can't read shell variables. In the YAML blocks, replace `<frame address>` by hand.
 
 ## How it works
 
 ```mermaid
 sequenceDiagram
+    participant Album as Google Photos album
+    participant Hub as Hub
     participant Frame as BLOOMIN8 frame
-    participant Hub as Hub: BLOOMIN8 Pull
-    participant Folder as Picture folder on the hub
-    Note over Frame: Asleep (hours)
-    Frame->>Hub: Wake at scheduled time, check in with token
-    Hub->>Folder: Pick the next picture
-    Hub-->>Frame: Picture URL + next wake time
-    Frame->>Hub: Download the JPEG
-    Note over Frame: Refresh display, report battery, sleep
+    Note over Frame: Asleep, with a gallery of 30 pictures
+    Hub->>Album: Refill, about every 15 days. Takes 30 pictures
+    Note over Hub: Edits each picture for the frame.<br/>The frame is still asleep
+    Hub->>Frame: Bluetooth wake
+    Hub->>Frame: Uploads 30 pictures and starts the gallery slideshow
+    Hub->>Frame: Reads the battery, then says sleep
+    loop Twice a day, with no hub
+        Note over Frame: Wakes itself, shows the next picture, sleeps
+    end
+    Hub->>Frame: When you say next picture. Bluetooth wake, show next, sleep
 ```
 
-The hub never contacts the frame. Changing the picture on the hub takes effect at the frame's next wake.
+The pictures are queued on the frame. Between refills the hub and the frame don't talk, unless you ask for the next picture. That request sends no picture: it only tells the frame to move on to the next one it already holds.
 
-The hub's side, once sections 7 to 9 are done:
+What wakes the frame, and how often:
 
-```mermaid
-flowchart LR
-    Albums["Google Photos albums<br/>shared by link"] --> Slideshow["Album Slideshow<br/>one camera per album"]
-    Slideshow -- "45 min before each wake:<br/>next slide, snapshot" --> Copy["Copy in normal colors<br/>media/frame/album.jpg"]
-    Copy -- "prepare_frame_picture.py" --> Ready["Frame size, e-ink colors<br/>media/bloomin8/portrait/album.jpg"]
-    Ready --> Pull["BLOOMIN8 Pull"]
-    Pull -- "at the next wake" --> Frame["Frame"]
-    Copy -. "when you ask" .-> Phone["Your phone"]
-```
-
-The folder BLOOMIN8 Pull serves holds one picture at a time: the next one. Which picture that is, and in what order, is decided by Album Slideshow.
+| What | How often | Kept small by |
+| --- | --- | --- |
+| The frame's own picture change | **Frame changes per day**, 2 to start | You choose the number. Each change is one screen refresh |
+| A refill | Every gallery size ÷ changes per day days: 15 days to start | Pictures are prepared first, and the wake ends with sleep |
+| "Next picture" | When you ask | One wake, ended by sleep about 45 seconds later |
+| A new change rate | When you change the setting | One wake |
+| The BLOOMIN8 app | When you open the frame in it | Not opening it |
+| Scheduled pull, remote push | Never | Turned off in section 2 |
+| Home Assistant reading the frame | Never | The integration doesn't poll, and auto wake is off |
 
 ## Choices and alternatives
 
 | Decision | Picked | Alternatives | Why |
 | --- | --- | --- | --- |
-| What runs the slideshow | **The hub.** It reads the album, edits each picture and hands the frame one at a time | The **BLOOMIN8 app** on your phone: it sends pictures you select from Google Photos to the frame, with playlists, schedules, custom intervals and a Night Mode that pauses them | Only the hub can do all of this without you: switch albums by voice, send the picture to your phone, edit every picture the same way, and pause by presence. The app is the simplest start, and worth keeping for a one-off picture. What the vendor's pages don't say: whether the app keeps syncing an album as you add to it, and what happens to earlier pictures on the frame when you choose another. Its editing is done per picture, by hand ([app listing](https://apps.apple.com/us/app/-/id6737453755), [FAQ](https://bloomin8.com/pages/faq)) |
-| How the frame gets pictures | [BLOOMIN8 Pull](https://github.com/fwmone/bloomin8_pull) (community, YAML, pull) | The vendor's [integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component) (v1.7.0, push, has a setup screen, in the HACS default list) | The frame sleeps between scheduled wakes, so battery life is best. The vendor's integration sends commands, so the frame must be awake. Its README says polling can keep the device awake and a low Max Idle Time causes "more frequent wake-ups", and it offers a Bluetooth wake. It is better for showing a picture right now, managing galleries and playlists, or sending a picture on demand. With it the hub does control the frame directly (upload, show next, start a playlist), so a voice command could too. It talks to the frame, not to the phone app, so it can't use the app's Google Photos link, and the pictures it uploads are stored on the frame. To reach a sleeping frame it first wakes it over Bluetooth, from the hub's own adapter or an ESPHome Bluetooth proxy. It doesn't implement pull itself and lists BLOOMIN8 Pull as a community project |
-| Where pictures come from | **A Google Photos album**, read through its shared link by [Album Slideshow](https://github.com/eyalgal/album_slideshow) (community, version 1.19.1). This is the owner's requirement: add a picture to the album and it joins the rotation. Use a folder you copy into for the first test only | Google's [Ambient API](https://developers.google.com/photos/ambient/guides/get-started) (official, made for photo frames, but needs a script written for this project). Google's Picker API (you pick pictures by hand each time). **Immich** with the author's [sync script](https://github.com/fwmone/home-assistant-gists) (it syncs favorites; the script was not read for this page) | The obvious route is closed: Google's [update notice](https://developers.google.com/photos/support/updates) says "You can now only list, search, and retrieve albums and media items that were created by your app." since 31 Mar 2025, and the Home Assistant [Google Photos page](https://www.home-assistant.io/integrations/google_photos/) says it "does not give Home Assistant access to your entire Google Photos library". Two routes still read an album you add to. The shared link works today with an integration that is already written, so try it first. Its costs: anyone with the link can see the album, and it "relies on Google's public web endpoints", so it can break until the integration is updated. The Ambient API is the documented route, kept as the fallback because nothing ready-made uses it. See [section 7](#7-assign-a-google-photos-album) |
-| How to edit pictures for the frame | This repo's [`prepare_frame_picture.py`](../../scripts/README.md), run by a shell command. It fits the picture to the frame and saves a baseline JPEG. Saturation, contrast and gamma are settings, neutral until the test in [section 8](#8-edit-pictures-automatically) says they are needed | **The frame's own rendering:** the frame dithers every picture itself, and its device API reports a `gamma` and a `saturation` "applied during rendering". **The BLOOMIN8 app's editing** (smart enhancement, saturation, contrast). The author's [eink-optimize](https://github.com/fwmone/eink-optimize) service. Home Assistant's [Camera Proxy](https://www.home-assistant.io/integrations/proxy/) | The script needs nothing installed: it uses Pillow, which Home Assistant already ships. The vendor's docs don't say whether the app's enhancement and color settings are applied by the app before sending or by the frame, or whether the frame's own gamma and saturation apply to a picture it pulls. So test that first. If the frame does the color work, leave the script's color settings neutral. eink-optimize needs Docker or systemd, which Home Assistant OS doesn't give you, and it has no Home Assistant app. Its settings are still a starting point: `gamma 0.85, saturation 1.15`, the author's own taste. Camera Proxy can only resize and crop, and is marked legacy. The vendor integration's own `process` option also only resizes and crops |
-| How to switch albums | One Album Slideshow entry per album, and a dropdown helper that says which one feeds the frame | One entry that holds several albums: under **Configure > Shared albums** you can add links, and they are combined into one slideshow | Separate entries switch cleanly, and each keeps its own order and filter settings. A combined entry mixes the albums, which is a different thing. Use it when you want "all of these" |
+| Where the slideshow runs | **On the frame.** The hub uploads a batch of pictures into a gallery, starts a gallery slideshow, and the frame changes pictures itself | **Scheduled pull** with [BLOOMIN8 Pull](https://github.com/fwmone/bloomin8_pull): the frame wakes on a schedule and asks the hub for one picture. **The vendor's cloud** (remote push): the frame wakes every 10 minutes to 6 hours to ask the cloud. **The BLOOMIN8 app** | The gallery is the only route with a stock of pictures on the frame and no check-ins. Pull hands over one picture per check-in, so every change costs a Wi-Fi exchange, and "next picture" would wait for the next wake. Pull is the fallback if the test in [section 3](#3-test-the-frames-own-slideshow) fails: the earlier version of this page, in this repo's history, has its steps |
+| How the hub talks to the frame | The vendor's [integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component) (1.7.0), plus `curl` for uploads | `curl` alone | The integration has the Bluetooth wake, and actions for next picture, sleep and settings. Its upload actions take a web address or encoded data, not a file on the hub, so `curl` uploads the files |
+| How the hub reaches a sleeping frame | Bluetooth wake from the hub's own adapter | An ESPHome Bluetooth proxy near the frame. Waking the frame by hand | Nothing to buy. Home Assistant's docs recommend a proxy over a built-in adapter, "because you can place the proxy close to the devices", so that is the next thing to try if section 5 fails |
+| What wakes the frame | Two scripts, by a button press on **Wake (Bluetooth)** | The integration's **Auto wake via BLE before API calls** option | With auto wake on, every action wakes a sleeping frame, and so does showing the frame's picture on a dashboard. With it off, a stray action does nothing |
+| How the slideshow is started | The frame API's `POST /show` with `play_type: 1`, sent by a RESTful command | A playlist, with the integration's `put_playlist` and `show_playlist` actions | The integration has no action for a gallery slideshow. A playlist needs a list of every picture, and the units of its times aren't documented. It is the fallback if the gallery slideshow doesn't advance by itself |
+| Where pictures come from | **A Google Photos album**, read through its shared link by [Album Slideshow](https://github.com/eyalgal/album_slideshow) (community, 1.19.1). The owner's requirement: add a picture to the album and it joins the rotation | Google's [Ambient API](https://developers.google.com/photos/ambient/guides/get-started) (official, but needs a script written for this project). **Immich** | Google's [update notice](https://developers.google.com/photos/support/updates) says "You can now only list, search, and retrieve albums and media items that were created by your app." since 31 Mar 2025, and Home Assistant's [Google Photos integration](https://www.home-assistant.io/integrations/google_photos/) only uploads. The shared link works today with an integration that is already written. Its costs: anyone with the link can see the album, and it "relies on Google's public web endpoints", so it can break until the integration is updated |
+| How pictures are edited | This repo's [`prepare_frame_picture.py`](../../scripts/README.md), run by a shell command. It fits the picture to the frame and saves a baseline JPEG | The integration's own processing. The BLOOMIN8 app's editing. The [eink-optimize](https://github.com/fwmone/eink-optimize) service | The script needs nothing installed: it uses Pillow, which Home Assistant already ships. The integration's processing only works on pictures it uploads itself, and it letterboxes a landscape picture on a portrait frame. eink-optimize needs Docker or systemd, which Home Assistant OS doesn't give you |
 
 ## Steps
 
-### 1. Charge and join the frame to Wi-Fi
+### 1. Charge the frame, join it to Wi-Fi, set the variables
 
 1. Charge the frame fully.
 2. Set it up with the BLOOMIN8 app and join it to your home Wi-Fi (2.4 GHz).
-3. In your router, reserve the frame's address too. Note it here: `__________`.
-4. Find the frame's **device ID**: in the app, go to **Devices**, open your frame, tap the cogwheel, then **About canvas**. The README says the serial number there is the device ID. Note it here: `__________`.
+3. In your router, reserve the frame's address.
+4. In the app, go to **Devices**, open your frame, tap the cogwheel, then **About canvas**. Note the Bluetooth address. You need it in section 4.
+5. On your computer, set the two [shell variables](#shell-variables).
 
-### 2. Add the repository to the Marketplace
+Keep the frame's address, serial number and Bluetooth address out of this repository.
 
-The Marketplace is Home Assistant's store for community integrations. It was a separate project called HACS until 2026.11. BLOOMIN8 Pull is community software, so take a backup first.
+### 2. Stop the check-ins
 
-1. Go to **Settings > Marketplace**.
-2. In the upper-right corner, select **Add from link**.
-3. Under **GitHub link**, enter `https://github.com/fwmone/bloomin8_pull`, then select **Add**. If the Marketplace asks for a type, choose the integration type and select **Add** again.
-4. The first time, the Marketplace asks you to connect GitHub. Select **Continue**, open the link it shows, sign in to GitHub, enter the code, and approve. You never type your GitHub password into Home Assistant.
+The frame may be set to check in with a server on a schedule, either with the hub (scheduled pull) or with the vendor's cloud (remote push, the app's API Token feature). Both use the same setting on the frame. Turn it off.
 
-On Home Assistant 2026.10 or older there is no Marketplace. Follow the [HACS download instructions](https://hacs.xyz/docs/use/download/download/) there, or update Home Assistant first, which is simpler.
-
-### 3. Install BLOOMIN8 Pull
-
-1. Select **BLOOMIN8 Pull** in the Marketplace list, install it, and restart Home Assistant.
-2. Add its settings to `configuration.yaml`. It has no setup screen (its README: "there is no Config Flow yet"). This is the 0.2.x layout from the README. Check there for the current keys:
-
-   ```yaml
-   bloomin8_pull:
-     access_token: !secret bloomin8_pull_token
-     image_dir: /media/bloomin8          # holds portrait/ and landscape/ folders
-     publish_dir: /config/www/bloomin8   # the current picture is copied here
-     publish_webpath: /local/bloomin8    # the same folder as the frame sees it
-     devices:
-       "<your frame's device ID>":
-         name: Hall                      # used in the entity names
-         orientation: P                  # P = portrait, L = landscape
-         wake_up_hours: "6,18"           # local hours, comma separated
-   ```
-
-   | Key | Meaning (from the README) |
-   | --- | --- |
-   | `access_token` | A token you make up, also given to the frame |
-   | `image_dir` | Root folder with `portrait/` and `landscape/` pools. Only `.jpg` files directly in those two folders are used. Subfolders are not searched (read from its code) |
-   | `publish_dir`, `publish_webpath` | Where the chosen picture is copied, and the web path for the same folder. A subfolder per device is added |
-   | `devices` | Map keyed by device ID. At least one is required, and unknown IDs are refused |
-   | `name` | Friendly name used in entity names |
-   | `orientation` | `P` or `L`: "Determines whether the frame uses the `portrait/` or `landscape/` image pool" |
-   | `wake_up_hours` | Local hours. It skips a slot that is less than 30 minutes away |
-
-3. Make up a long random token and add it to `secrets.yaml` as `bloomin8_pull_token: "<your token>"`. Never commit the real token to this repository.
-4. Create the picture folders on the hub (for example with the File editor or Samba), then restart Home Assistant again.
-
-### 4. Prepare pictures
-
-The integration serves pictures from a folder on the hub as they are. It does no preparation (README: "Image preprocessing is intentionally out of scope"). Put each file in the folder that matches the `orientation` you set:
-
-```text
-/media/bloomin8/
-├── portrait/    (used when orientation is P)
-└── landscape/   (used when orientation is L)
-```
-
-The files must be:
-
-- **JPEG files** ending in `.jpg`
-- **Baseline JPEG, not progressive.** The vendor document says the frame can't decode progressive files. Check with `file your.jpg`, which should say "baseline". Convert with `convert input.jpg -interlace none output.jpg` or `jpegtran -copy none input.jpg > output.jpg`
-- **Color-adjusted for the e-ink panel**: boosted brightness and saturation, since Spectra 6 colors are muted compared with a screen
-- **The right size.** This is not fully settled, so test it:
-  - BLOOMIN8 lists the panel as 1200 x 1600.
-  - The current BLOOMIN8 Pull README gives no pixel size. It says only "correct resolution".
-  - The vendor's Schedule Pull API document says to match the screen's size (it names 1200 x 1600 for a large one), to store the file in portrait pixels (taller than wide), and to rotate a landscape picture 90 degrees clockwise before saving. It says the file name ending `_P.jpg` or `_L.jpg` chooses how the frame shows it.
-  - BLOOMIN8 Pull copies your file unchanged and publishes it as `<date and time>_<device>_P.jpg` or `_L.jpg`, taking the ending from the `orientation` you set (read from its code). So it never resizes or rotates. Not confirmed: the pixel shape a picture in `landscape/` needs. Going by the vendor document it would be stored as portrait pixels, rotated.
-  - **Test one picture first.** Put a picture with a clear top (a horizon or a face) in `portrait/` and one in `landscape/` if you use both. After the frame shows each, check three things: it fills the screen with no bars, it is the right way up, and nothing is stretched or cut off. Keep whichever size and rotation passes, and write it down before preparing an album.
-
-Start with a handful of test pictures. From section 7 on, the hub does this for you.
-
-### 5. Point the frame at the hub
-
-1. Wake the frame with the BLOOMIN8 app so it's reachable.
-2. Optional: check the hub side first, using a computer on the same network. This is the README's test, with a placeholder device ID that must be one you listed under `devices:`:
+1. Wake the frame by opening it in the BLOOMIN8 app. It stays reachable until its max idle time passes with no requests.
+2. Read its settings:
 
    ```sh
-   curl -i -H "X-Access-Token: <your token>" \
-     "http://<hub address>/eink_pull?device_id=<your device ID>&pull_id=test-uuid&cron_time=<UTC time>&battery=80"
+   curl -sS "http://${BLOOMIN8_FRAME_HOST}/deviceInfo"
    ```
 
-   You should get a JSON reply with a picture URL and the next wake time. An unknown device ID gets HTTP 400.
-3. Send the frame its pull settings. The README gives two routes.
-
-   **Route A, a web request** (from a computer on the same network):
+   Write down `battery`, `max_idle` (seconds awake with no requests), `sleep_duration` (seconds), `gamma` and `saturation`.
+3. Read the check-in setting:
 
    ```sh
-   curl -X PUT "http://<frame address>/upstream/pull_settings" \
+   curl -sS "http://${BLOOMIN8_FRAME_HOST}/upstream/pull_settings"
+   ```
+
+   Write down `upstream_on` and `upstream_url`, in case you want them back.
+4. Turn it off:
+
+   ```sh
+   curl -sS -X PUT "http://${BLOOMIN8_FRAME_HOST}/upstream/pull_settings" \
      -H "Content-Type: application/json" \
-     -d '{"upstream_on": true, "upstream_url": "http://<hub address>", "token": "<your token>", "cron_time": "<UTC time>"}'
+     -d '{"upstream_on": false}'
    ```
 
-   Set `cron_time` to a few minutes from now, in UTC, written like `YYYY-MM-DDTHH:MM:SSZ`. The vendor document requires UTC and a time in the future. The frame adds `/eink_pull` itself.
+5. Run the command from item 3 again. `upstream_on` should be `false`.
 
-   **Route B, the app:** go to **Devices**, open your frame, tap the cogwheel, scroll to **upstream configuration**, and enter the same values.
+With this off, pictures pushed through the vendor's cloud API no longer reach the frame. Not confirmed: that the request works with only `upstream_on` in it. The vendor's page says "Set `false` to stop." If the frame refuses it, send the other values you wrote down along with it.
 
-   The address may include a port: the vendor's own example has one (`:8080`). So the hub's port doesn't matter. Add the port only if your hub doesn't serve on port 80, for example `http://<hub address>:8123`.
-4. Wait for the first scheduled wake. The README and the vendor document don't mention a manual sync, so don't count on one.
+### 3. Test the frame's own slideshow
 
-### 6. Check it in Home Assistant
+The whole page rests on one thing the vendor doesn't document: that a gallery slideshow moves on by itself while the frame sleeps. Test it by hand with three pictures before building anything on the hub. It takes about 15 minutes.
 
-For a device named `Hall`, the README says the integration creates these three entities. `<name>` is the `name` you gave the frame in `configuration.yaml`, in lowercase:
+1. Prepare three pictures on your computer:
 
-- `sensor.bloomin8_pull_<name>_battery` shows the battery level the frame reported at its last check-in.
-- `binary_sensor.bloomin8_pull_<name>_last_pull_success` shows whether the last picture was shown successfully. Its attributes include `last_seen`, `last_image_url` and `device_id`.
-- `switch.bloomin8_pull_<name>_pull_enabled` pauses picture changes, for example while you're away.
+   ```sh
+   mkdir -p /tmp/frame-test
+   n=0
+   for picture in "${BLOOMIN8_TEST_PICTURES}"/*.jpg; do
+     n=$((n + 1))
+     python3 scripts/prepare_frame_picture.py "$picture" "/tmp/frame-test/00${n}.jpg"
+     [ "$n" -ge 3 ] && break
+   done
+   ls -l /tmp/frame-test
+   ```
 
-### 7. Assign a Google Photos album
+   You should see `001.jpg`, `002.jpg` and `003.jpg`.
+2. Wake the frame with the app. Create the gallery and upload the three pictures. The gallery is named `album`, and the refill in section 8 uses the same one:
 
-Do this after the frame works with pictures you copied by hand. Sections 7 to 13 have not been run, and joining these pieces together is this project's own idea, not a published recipe. Treat the first picture as a test.
+   ```sh
+   curl -sS -X PUT "http://${BLOOMIN8_FRAME_HOST}/gallery?name=album"
+   for name in 001 002 003; do
+     curl -sS -F "image=@/tmp/frame-test/${name}.jpg" \
+       "http://${BLOOMIN8_FRAME_HOST}/upload?filename=${name}.jpg&gallery=album&show_now=0"
+   done
+   curl -sS "http://${BLOOMIN8_FRAME_HOST}/gallery?gallery_name=album&offset=0&limit=10"
+   ```
+
+   The last command lists the gallery. It should show the three files.
+3. Start a gallery slideshow that changes every 10 minutes, then read the frame's state:
+
+   ```sh
+   curl -sS -X POST "http://${BLOOMIN8_FRAME_HOST}/show" \
+     -H "Content-Type: application/json" \
+     -d '{"play_type": 1, "gallery": "album", "duration": 600}'
+   curl -sS "http://${BLOOMIN8_FRAME_HOST}/deviceInfo"
+   ```
+
+   In the reply, `play_type` should be `1`, `gallery` should be `album`, and `play_duration` should be `600`. Subtract `time` from `next_time`: that is how many seconds until the frame next wakes. If the frame refuses the first command, add `"image": "001.jpg"` to it. The vendor's page says the image is optional.
+4. Put the frame to sleep, then watch for it on the network:
+
+   ```sh
+   curl -sS -X POST "http://${BLOOMIN8_FRAME_HOST}/sleep"
+   ping "${BLOOMIN8_FRAME_HOST}"
+   ```
+
+   Leave `ping` running and watch the frame. A sleeping frame doesn't answer. Stop `ping` with Ctrl+C when you are done.
+5. Wait for the time you worked out in item 3, and write down what happens:
+
+   | Question | What you see | What it means |
+   | --- | --- | --- |
+   | Does the picture change by itself? | The screen redraws with another picture | The design works. If it doesn't change, see below |
+   | Does the frame join Wi-Fi when it changes? | `ping` gets answers for a while | If it does, each change costs more battery than a redraw alone. Section 11 measures how much |
+   | How long is it awake? | How long `ping` keeps answering | Compare with the max idle time from section 2 |
+   | In what order does it show the pictures? | 001, 002, 003, or another order | The vendor doesn't say |
+
+6. Test "show next". Wake the frame with the app, then:
+
+   ```sh
+   curl -sS -X POST "http://${BLOOMIN8_FRAME_HOST}/showNext"
+   ```
+
+   The picture should change within about 30 seconds. The vendor says a wake, render and display takes 10 to 30 seconds.
+7. When the screen has finished, set the slideshow to 12 hours and put the frame to sleep. Don't skip this, or the frame keeps changing every 10 minutes:
+
+   ```sh
+   curl -sS -X POST "http://${BLOOMIN8_FRAME_HOST}/show" \
+     -H "Content-Type: application/json" \
+     -d '{"play_type": 1, "gallery": "album", "duration": 43200}'
+   curl -sS "http://${BLOOMIN8_FRAME_HOST}/deviceInfo"
+   curl -sS -X POST "http://${BLOOMIN8_FRAME_HOST}/sleep"
+   ```
+
+   Write down whether sending `/show` again redraws the screen, and whether it starts again from the first picture. Subtract `time` from `next_time` again. If the answer is nearer the `sleep_duration` from section 2 than 43200, the frame's sleep setting is deciding the wake, not the slideshow. Record that.
+
+Also check the pictures themselves: each fills the screen with no bars, is the right way up, and nothing is stretched or cut off. The frame's picture size is not fully settled. BLOOMIN8 lists the panel as 1200 x 1600, its device info reports that size, and the vendor's integration sends 1200 x 1600 for a portrait frame (read from its code). This is the test.
+
+Write the results into the [open questions](../design.md#open-questions).
+
+**If the picture doesn't change by itself**, stop here. Two things to try, in order:
+
+- A playlist in place of a gallery slideshow. The integration's `put_playlist` action makes one from a list of pictures, each with a `duration`, and `show_playlist` starts it. The units of `duration` aren't documented, so test with a small number.
+- Scheduled pull, once a day. The frame asks the hub for one picture at each wake. It can't keep a stock of pictures or change early, but it is documented. The earlier version of this page has the steps: see this file's history.
+
+### 4. Add the frame to Home Assistant
+
+The vendor's integration is custom software, so take a backup first.
+
+1. Go to **Settings > Marketplace** and search for `BLOOMIN8`. Open **BLOOMIN8 E-Ink Canvas**, select **Install**, check the version, and select **Install** again. If it isn't in the catalog, select **Add from link** and enter `https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component`. That route asks you to connect a GitHub account. Restart Home Assistant if it asks.
+2. Wake the frame with the app. Setup reads the frame, so it must be awake.
+3. Go to **Settings > Devices & services > Add Integration**, choose **BLOOMIN8 E-Ink Canvas**, then **Manual setup (IP)**:
+
+   | Field | Value | Why |
+   | --- | --- | --- |
+   | **IP Address** | The frame's address | |
+   | **Display Name** | `Frame` | The entity names on this page assume it. With another name, replace `frame` in every entity ID below |
+   | **Bluetooth MAC Address (optional)** | The frame's Bluetooth address, written `AA:BB:CC:DD:EE:FF` | Without it there is no **Wake (Bluetooth)** button |
+   | **Auto wake via BLE before API calls** | Off | See the [battery rules](#battery-rules) |
+   | **Display Orientation** | Portrait | |
+
+4. Open the frame's device page and check these entities exist. The page uses them:
+
+   | Entity | Used for |
+   | --- | --- |
+   | `media_player.frame_media_player` | The target of the integration's actions |
+   | `button.frame_wake_bluetooth` | Waking the frame. It is only created when a Bluetooth address is set and the hub has working Bluetooth at setup |
+   | `sensor.frame_battery` | The battery at the last time the frame was read. It keeps that value while the frame sleeps |
+   | `select.frame_max_idle_time` | How long the frame stays awake with no requests |
+
+   The IDs are worked out from the integration's code, not read from a hub. Check yours under **Settings > Tools > States**.
+5. While the frame is still awake, set **Max Idle Time** to **1 minute**. The integration's notes say a very low value can make the frame fall asleep between actions, so don't go lower.
+6. If BLOOMIN8 Pull is installed from an earlier version of this page, remove it: delete the `bloomin8_pull:` block from `configuration.yaml` and its token from `secrets.yaml`, uninstall it in the Marketplace, and restart.
+
+Things to know about the integration:
+
+- Its actions don't fail loudly. If the frame is asleep, `sleep`, `show_next` and the others write a line to the frame's **Logs** sensor and return as if nothing happened (read from its code). So the scripts below check the frame is awake themselves.
+- It never reads the frame on a timer. Its sensors change only when something reads the frame while it's awake.
+- Don't put the frame's media player on a dashboard. Any request to an awake frame restarts its idle timer.
+
+### 5. Test the Bluetooth wake
+
+The refill on a schedule and "next picture" both need the hub to wake the frame. The one attempt logged on the owner's hub failed with "not found in HA Bluetooth cache or not connectable", so test this before building on it.
+
+1. Make sure the frame is asleep: leave it alone for a few minutes with the app closed.
+2. On the frame's device page, press **Wake (Bluetooth)**. The press sends the signal, waits 4 seconds, then tries to read the frame up to three times. It can take about 25 seconds.
+3. From your computer, check the frame answers:
+
+   ```sh
+   curl -sS -m 5 "http://${BLOOMIN8_FRAME_HOST}/deviceInfo"
+   ```
+
+4. Press **Sleep**.
+5. Repeat a few times. Write down how often it works and how long the frame takes to answer after the press.
+
+If it fails:
+
+1. Go to **Settings > Connectivity > Bluetooth** and check the hub's adapter is listed.
+2. Open the **Bluetooth Advertisement Monitor** from that page and look for the frame's Bluetooth address. If it isn't there, the hub doesn't hear the frame.
+3. Move the hub and the frame closer for one test. Home Assistant's docs say to keep an adapter away from USB 3 devices, Wi-Fi access points and metal cases, and that a connection can take "thirty seconds or more".
+4. If it works up close but not in place, add an ESPHome Bluetooth proxy near the frame. See [Ideas to try next](#ideas-to-try-next).
+
+Without a Bluetooth wake, the gallery still works and the frame still changes pictures by itself. The refill needs you to wake the frame with the app and run the script by hand. "Next picture" by voice does not work.
+
+### 6. Assign a Google Photos album
 
 1. In Google Photos, make an album for the frame and turn on link sharing for it. **Anyone who has the link can see the album.** Treat the link like a password: put only pictures you'd be happy to share in it, and never paste the link into this repository.
 2. In **Settings > Marketplace**, install [Album Slideshow](https://github.com/eyalgal/album_slideshow) and restart. It is community software, so take a backup first.
@@ -203,288 +313,352 @@ Do this after the frame works with pictures you copied by hand. Sections 7 to 13
 
    | Setting | Value | Why |
    | --- | --- | --- |
-   | **Pause slideshow** | On | Left alone, the slideshow moves on every 60 seconds. Paused, it only moves when the automation in section 9 says. Its docs say "Next slide" still works while paused |
+   | **Pause slideshow** | On | Left alone, the slideshow moves on every 60 seconds. Paused, it only moves when the refill says. Its docs say "Next slide" still works while paused |
    | **Aspect ratio** | `3:4` | The frame's shape, hung portrait |
    | **Fill mode** | `cover` | "Crop to fill canvas", so there are no bars |
    | **Orientation mismatch** | `single` or `avoid` | What to do with a landscape picture. `single` crops it to portrait. `avoid` skips it. The default, `pair`, shows two side by side |
-   | **Max resolution** | `1440p` | The short edge, so above the 1200 the frame needs. There is no 1200 option. The script in section 8 brings it down to the exact size |
+   | **Max resolution** | `1440p` | The short edge, so above the 1200 the frame needs. There is no 1200 option. The script brings it down to the exact size |
+   | **Order mode** | Your choice | Which pictures a refill takes: `random`, `album_order`, `newest_added` and others |
 
-5. Remove the test pictures from `/media/bloomin8/portrait/`, and create the folder `/media/frame/` on the hub. From here on, the hub keeps one picture in each.
+5. On the hub, create the folder `/media/frame/gallery/`, with the File editor or Samba. The script doesn't make folders.
 
-### 8. Edit pictures automatically
+### 7. Edit pictures on the hub
 
-A picture from the album has to become a 1200 x 1600 baseline JPEG, and may need more color for the e-ink panel. This repo's script does both. See its [README](../../scripts/README.md) for the details.
+Each picture from the album has to become a 1200 x 1600 baseline JPEG. This repo's script does that. See its [README](../../scripts/README.md) for the details.
 
-1. Copy [`prepare_frame_picture.py`](../../scripts/prepare_frame_picture.py) to `/config/scripts/` on the hub, with the File editor or Samba.
-2. Create three helpers. Go to **Settings > Devices & services > Helpers**, select **Create helper**, then **Number**. Set each one to `1` after you create it, since a new number may start at its minimum. At `1` the script leaves the color alone.
-
-   | Name | Entity | Minimum | Maximum | Step |
-   | --- | --- | --- | --- | --- |
-   | Frame saturation | `input_number.frame_saturation` | 0.5 | 2 | 0.05 |
-   | Frame contrast | `input_number.frame_contrast` | 0.5 | 2 | 0.05 |
-   | Frame gamma | `input_number.frame_gamma` | 0.5 | 1.5 | 0.05 |
-
-3. Add the shell command to `configuration.yaml`:
+1. Copy [`prepare_frame_picture.py`](../../scripts/prepare_frame_picture.py) to `/config/scripts/` on the hub.
+2. Add these to `configuration.yaml`, with your frame's address in the three places:
 
    ```yaml
    shell_command:
      prepare_frame_picture: >-
        python3 /config/scripts/prepare_frame_picture.py
-       /media/frame/album.jpg /media/bloomin8/portrait/album.jpg
-       --saturation {{ states('input_number.frame_saturation') | float(1) }}
-       --contrast {{ states('input_number.frame_contrast') | float(1) }}
-       --gamma {{ states('input_number.frame_gamma') | float(1) }}
+       /media/frame/original.jpg /media/frame/gallery/{{ name }}.jpg
+     upload_frame_picture: >-
+       curl -sS --fail -m 50 --connect-timeout 5
+       -F "image=@/media/frame/gallery/{{ name }}.jpg"
+       "http://<frame address>/upload?filename={{ name }}.jpg&gallery=album&show_now=0"
+     frame_wait_awake: >-
+       curl -sS --fail -o /dev/null --connect-timeout 3 -m 5
+       --retry 10 --retry-delay 3 --retry-all-errors --retry-max-time 45
+       "http://<frame address>/deviceInfo"
+
+   rest_command:
+     frame_start_slideshow:
+       url: "http://<frame address>/show"
+       method: post
+       content_type: "application/json"
+       payload: >-
+         {"play_type": 1, "gallery": "album",
+         "duration": {{ (86400 / (states('input_number.frame_changes_per_day') | int(2))) | int }}}
    ```
 
-   The first time, restart Home Assistant. After a later edit, reloading **Shell command** under **Settings > Tools > YAML** is enough.
-4. Test it. Copy any photo to `/media/frame/album.jpg`. Go to **Settings > Tools > Actions**, perform `shell_command.prepare_frame_picture`, and read the response. `returncode: 0` means it worked, and `/media/bloomin8/portrait/album.jpg` now exists. Anything else, read `stderr`. Not confirmed: that `python3` in Home Assistant's container can load Pillow from a shell command. It should, since Home Assistant itself uses Pillow, but this is the test.
+   | Command | What it does |
+   | --- | --- |
+   | `prepare_frame_picture` | Fits `/media/frame/original.jpg` to the frame and saves it in the gallery folder under the name it is given |
+   | `upload_frame_picture` | Uploads one prepared picture into the frame's `album` gallery. One file per call keeps each call inside the 60 seconds Home Assistant allows a shell command |
+   | `frame_wait_awake` | Asks the frame for its device info, and keeps trying for up to 45 seconds. It is how the scripts know the frame is really awake |
+   | `frame_start_slideshow` | Starts the gallery slideshow, with the time between pictures worked out from **Frame changes per day** |
 
-Then decide whether the hub should adjust color at all. In the BLOOMIN8 app you may already use its smart enhancement, with saturation and contrast turned up, when you send a picture from your phone. The vendor's docs don't say whether that work is done by the app before it sends, or by the frame when it draws. If the frame does it, a pulled picture may get the same treatment with no help from the hub. Find out:
+3. Restart Home Assistant.
+4. Test the first command. Copy any photo to `/media/frame/original.jpg`. Go to **Settings > Tools > Actions**, choose `shell_command.prepare_frame_picture`, give it the data `name: test`, and perform it. `returncode: 0` means it worked, and `/media/frame/gallery/test.jpg` now exists. Delete that file afterwards. Anything else, read `stderr`.
 
-1. Wake the frame with the app. From a computer, run `curl "http://<frame address>/deviceInfo"` and note the `gamma`, `saturation` and `dither` values.
-2. Change the saturation setting in the app, then run the command again. If the values moved, those app settings live on the frame.
-3. Let the frame pull one picture that the script prepared with all three numbers at `1`. Then send the same picture from the app with your usual settings. Compare the two on the frame.
-4. If the pulled picture looks as good, leave the numbers at `1`. If it looks dull, raise them a little at a time and compare again at the next wake. As a starting point, the BLOOMIN8 Pull author uses saturation `1.15` and gamma `0.85` for this frame. A gamma below 1 brightens the picture.
+Not confirmed, so treat these as part of the test:
 
-Write down what you find. The answer belongs in the [open questions](../design.md#open-questions).
+- That `python3` in Home Assistant's container can load Pillow from a shell command. It should, since Home Assistant itself uses Pillow.
+- That the container's `curl` is version 7.71 or newer, which `--retry-all-errors` needs.
+- That a failed command only shows as a `returncode` other than `0`. The docs' own example reads the `returncode`, but they don't say a failure never stops a script.
 
-### 9. Change the picture before each wake
+**Color.** The script can also raise saturation, contrast and gamma, and here it leaves them alone. The frame dithers every picture itself, and its device info reports a `gamma` and a `saturation` "applied during rendering". If the pictures from section 3 look dull on the frame, add options to the end of the `prepare_frame_picture` command, a little at a time, for example `--saturation 1.15 --gamma 0.85`. Those two values are the [eink-optimize](https://github.com/fwmone/eink-optimize) author's settings for this frame, not a vendor figure. A gamma below 1 brightens the picture. Reload **Shell command** under **Settings > Tools > YAML** after each edit.
 
-1. Add this automation. It moves the album to its next picture, saves a copy, and has the script prepare it:
+### 8. Fill the gallery
+
+1. Create three helpers under **Settings > Devices & services > Helpers > Create helper**. After you create each number, set its value: a new number may start at its minimum.
+
+   | Helper type | Name | Entity | Settings | Start value |
+   | --- | --- | --- | --- | --- |
+   | **Number** | Frame changes per day | `input_number.frame_changes_per_day` | Minimum 1, maximum 24, step 1 | 2 |
+   | **Number** | Frame gallery size | `input_number.frame_gallery_size` | Minimum 5, maximum 100, step 1 | 30 |
+   | **Date and/or time** | Frame last refill | `input_datetime.frame_last_refill` | Date and time | Leave it |
+
+2. Add the two scripts to `scripts.yaml`, with your slideshow's camera in place of `camera.<your slideshow camera>`. Home Assistant's default `configuration.yaml` loads that file.
 
    ```yaml
-   automation:
-     - alias: "Frame: prepare the next picture"
-       triggers:
-         - trigger: time
-           at: ["05:15:00", "17:15:00"]     # 45 minutes before the 6 and 18 wake hours
-       conditions:
-         - condition: state
-           entity_id: switch.bloomin8_pull_<name>_pull_enabled
-           state: "on"
-       variables:
-         camera: camera.<your slideshow camera>
-       actions:
-         - action: album_slideshow.next_slide
-           data:
-             entry_id: "{{ state_attr(camera, 'entry_id') }}"
-         - delay: "00:00:30"
-         - action: camera.snapshot
-           target:
-             entity_id: "{{ camera }}"
-           data:
-             filename: /media/frame/album.jpg
-         - action: shell_command.prepare_frame_picture
+   frame_wake:
+     alias: "Frame: wake"
+     mode: queued
+     sequence:
+       - action: button.press
+         continue_on_error: true
+         target:
+           entity_id: button.frame_wake_bluetooth
+       - action: shell_command.frame_wait_awake
+         response_variable: probe
+       - variables:
+           result:
+             awake: "{{ probe.returncode == 0 }}"
+       - stop: "Checked whether the frame answers"
+         response_variable: result
+
+   frame_refill_gallery:
+     alias: "Frame: refill the gallery"
+     mode: single
+     variables:
+       camera: camera.<your slideshow camera>
+       size: "{{ states('input_number.frame_gallery_size') | int(30) }}"
+     sequence:
+       # 1. Prepare every picture. The frame is asleep.
+       - repeat:
+           count: "{{ size }}"
+           sequence:
+             - action: album_slideshow.next_slide
+               data:
+                 entry_id: "{{ state_attr(camera, 'entry_id') }}"
+             - delay: "00:00:30"
+             - action: camera.snapshot
+               target:
+                 entity_id: "{{ camera }}"
+               data:
+                 filename: /media/frame/original.jpg
+             - action: shell_command.prepare_frame_picture
+               data:
+                 name: "{{ '%03d' | format(repeat.index) }}"
+               response_variable: prepared
+             - if: "{{ prepared.returncode != 0 }}"
+               then:
+                 - stop: "A picture could not be prepared"
+                   error: true
+       # 2. Wake the frame once.
+       - action: script.frame_wake
+         response_variable: wake
+       - if: "{{ not wake.awake }}"
+         then:
+           - stop: "The frame did not wake"
+             error: true
+       # 3. Upload, start the slideshow, read the battery, sleep.
+       - repeat:
+           count: "{{ size }}"
+           sequence:
+             - action: shell_command.upload_frame_picture
+               data:
+                 name: "{{ '%03d' | format(repeat.index) }}"
+               response_variable: uploaded
+             - if: "{{ uploaded.returncode != 0 }}"
+               then:
+                 - stop: "An upload failed"
+                   error: true
+       - action: rest_command.frame_start_slideshow
+       - action: input_datetime.set_datetime
+         target:
+           entity_id: input_datetime.frame_last_refill
+         data:
+           timestamp: "{{ now().timestamp() }}"
+       - action: bloomin8_eink_canvas.refresh_device_info
+         target:
+           entity_id: media_player.frame_media_player
+       - action: bloomin8_eink_canvas.sleep
+         target:
+           entity_id: media_player.frame_media_player
    ```
 
-2. Keep the times 45 minutes ahead of every hour in `wake_up_hours`. The BLOOMIN8 Pull README says the frame can wake "up to 30 minutes early", so a picture prepared ten minutes before the hour could miss it.
-3. Run the automation once by hand and look at both files.
-
-Check these with the first picture:
-
-- The size of `/media/frame/album.jpg`. It should be 1440 x 1920. The script copes with any size, but a different one means a setting in section 7 is off.
-- The frame shows the new picture at its next wake. BLOOMIN8 Pull reads the file again at every check-in, so replacing it under the same name should work (read from its code, not tested).
-- How long a picture takes to appear after you add it to the album. It can't be faster than the **Album refresh** setting plus the wait for the next wake.
-
-If the shared link stops working, or you don't want a link-shared album, the fallback is Google's [Ambient API](https://developers.google.com/photos/ambient/guides/get-started). You enable it in your own Google Cloud project, sign in once with a code, and choose the album in the Google Photos app. A script on the hub then lists the pictures and downloads each at the size it asks for. That script doesn't exist yet and would live in this repo under `scripts/`. Not confirmed: whether a personal project that Google hasn't verified can keep using the API without signing in again every week.
-
-### 10. Slideshow settings
-
-Every setting below except the first is an entity, so you can change it on the slideshow's device page, put it on a dashboard, or set it from an automation.
-
-| You want | Setting | Where | Takes effect |
-| --- | --- | --- | --- |
-| Pictures to change more or less often | `wake_up_hours` (whole hours only), and the times in the section 9 automation | `configuration.yaml`, then restart | After the frame's next wake. It learns its next wake time only when it checks in |
-| A different order | **Order mode**: `random`, `album_order`, `newest_taken`, `oldest_taken`, `newest_added`, `oldest_added` | Album Slideshow | The next prepared picture |
-| Random, but leaning to newer or older pictures | **Shuffle age bias**, from -100 (older) to 100 (newer). Only used in random order | Album Slideshow | The next prepared picture |
-| Only some of the album | **Date filter**: the last 7, 30 or 365 days, this month, this year, a custom number of days, or `on_this_day` | Album Slideshow | The next prepared picture |
-| Landscape pictures cropped, skipped or paired | **Orientation mismatch** | Album Slideshow | The next prepared picture |
-| A picture never shown again | **Hide current photo**, and **Undo hide** | Album Slideshow | At once for the album. The frame keeps showing it until its next wake |
-| New album pictures to join sooner | **Album refresh** (24 hours by default), or the **Refresh album** button | Album Slideshow | The next refresh |
-| Stronger or weaker color | The three numbers from section 8 | Helpers | The next prepared picture |
-| The picture to stop changing | `switch.bloomin8_pull_<name>_pull_enabled` | BLOOMIN8 Pull | The frame's next wake |
-
-BLOOMIN8 Pull also picks at random, from the files in its folder. That no longer matters: the folder holds one file, so it always gets that one (read from its code).
-
-More wakes cost more battery. The product page gives "1-3 years on a daily refresh basis" and no figure for more.
-
-### 11. Switch albums
-
-Each album gets its own Album Slideshow entry, and a dropdown says which one feeds the frame.
-
-1. Share the second album by link and add it as another Album Slideshow entry, with the same settings as in section 7.
-2. Create a dropdown helper: **Settings > Devices & services > Helpers > Create helper > Dropdown**. Name it `Frame album`, so its entity is `input_select.frame_album`. Add one option per album, for example `Family` and `Travel`.
-3. In the section 9 automation, add a second trigger, and replace the `variables` block so the camera follows the dropdown:
+3. Add the automation to `automations.yaml`. It looks once a night, and refills when the frame has shown the whole gallery:
 
    ```yaml
-       triggers:
-         - trigger: time
-           at: ["05:15:00", "17:15:00"]
-         - trigger: state
-           entity_id: input_select.frame_album   # prepare a picture as soon as the album changes
-       variables:
-         cameras:
-           Family: camera.<family slideshow camera>
-           Travel: camera.<travel slideshow camera>
-         camera: "{{ cameras[states('input_select.frame_album')] }}"
+   - id: frame_refill_when_used_up
+     alias: "Frame: refill the gallery when it is used up"
+     triggers:
+       - trigger: time
+         at: "03:00:00"
+     conditions:
+       - condition: template
+         value_template: >-
+           {% set last = state_attr('input_datetime.frame_last_refill', 'timestamp') | float(0) %}
+           {% set days = (states('input_number.frame_gallery_size') | float(30))
+                         / (states('input_number.frame_changes_per_day') | float(2)) %}
+           {{ now().timestamp() - last >= days * 86400 }}
+     actions:
+       - action: script.frame_refill_gallery
    ```
 
-4. Add the voice command, with one sentence trigger per album:
+4. Reload **Scripts** and **Automations** under **Settings > Tools > YAML**.
+5. Run it once by hand: go to **Settings > Automations & scenes > Scripts** and run **Frame: refill the gallery**. With 30 pictures the first part takes about 16 minutes on the hub, because it waits 30 seconds for each picture to load. Then it wakes the frame and uploads.
+
+How it behaves:
+
+- **`script.frame_wake` is the only thing that wakes the frame.** It presses **Wake (Bluetooth)**, then waits until the frame answers. If you woke the frame with the app first, the press does no harm.
+- **The wake fails:** the script stops before any upload and the frame keeps playing its old gallery. A sleeping frame spends nothing on that. **Frame last refill** isn't set, so the automation tries again the next night.
+- **An upload fails part way:** the frame is left awake with a mix of old and new pictures, and falls asleep after its max idle time. Run the script again.
+- **The file names are `001.jpg` up to the gallery size,** and each refill replaces them. So the frame's storage doesn't grow.
+- **If you lower the gallery size,** the higher-numbered pictures stay on the frame. Clear the gallery once, with the frame awake: under **Settings > Tools > Actions**, perform `bloomin8_eink_canvas.delete_gallery` and then `bloomin8_eink_canvas.create_gallery`, each with the target `media_player.frame_media_player` and the data `name: album`. Then run the refill.
+- **A picture you add to the album** reaches the frame at the next refill. Run the script by hand to get it sooner. That costs one wake.
+
+Check these the first time:
+
+- The size of `/media/frame/original.jpg`. It should be 1440 x 1920. The script copes with any size, but a different one means a setting in section 6 is off.
+- The files in `/media/frame/gallery/` are 30 different pictures. If some repeat, 30 seconds isn't long enough for Album Slideshow to load the next one: raise the delay.
+- The 45 seconds `frame_wait_awake` waits is a first value. Set it from the times you wrote down in section 5, and keep it under 60.
+- Not confirmed: what the RESTful command does to the script when the frame doesn't answer. The docs don't say.
+
+### 9. Change how often the picture changes
+
+The frame holds the time between pictures, so a new rate has to be sent to it. This automation does that when you change **Frame changes per day**. Add it to `automations.yaml`:
+
+```yaml
+- id: frame_apply_change_rate
+  alias: "Frame: apply a new change rate"
+  triggers:
+    - trigger: state
+      entity_id: input_number.frame_changes_per_day
+      for: "00:01:00"
+  actions:
+    - action: script.frame_wake
+      response_variable: wake
+    - if: "{{ wake.awake }}"
+      then:
+        - action: rest_command.frame_start_slideshow
+        - delay: "00:00:45"
+        - action: bloomin8_eink_canvas.refresh_device_info
+          target:
+            entity_id: media_player.frame_media_player
+        - action: bloomin8_eink_canvas.sleep
+          target:
+            entity_id: media_player.frame_media_player
+```
+
+It waits a minute after your last change, so dragging a slider sends one request, not ten.
+
+| Frame changes per day | Time between pictures | A gallery of 30 lasts |
+| --- | --- | --- |
+| 1 | 24 hours | 30 days |
+| 2 | 12 hours | 15 days |
+| 4 | 6 hours | 7.5 days |
+| 6 | 4 hours | 5 days |
+| 12 | 2 hours | 2.5 days |
+
+More changes a day cost more battery: each one is a wake and a screen refresh, and the gallery runs out sooner, so refills come more often too. The vendor's battery figure is for one change a day. Raise **Frame gallery size** along with the rate if you want fewer refills. Section 11 gives you the real cost.
+
+Not confirmed: whether sending `/show` again redraws the screen or starts the gallery from its first picture. Section 3, item 7 is where you find out. If the wake fails, the new rate is not sent, and the next refill sends it.
+
+### 10. Next picture by voice
+
+The pictures are already on the frame, so this sends none. It wakes the frame, tells it to show the next picture in its gallery, and puts it back to sleep. It works at any time, ahead of the frame's own next change.
+
+1. Add the script to `scripts.yaml`:
 
    ```yaml
-     - alias: "Frame: switch album by voice"
-       triggers:
-         - trigger: conversation
-           command: "(show|put) [the] family album on the frame"
-           id: Family
-         - trigger: conversation
-           command: "(show|put) [the] travel album on the frame"
-           id: Travel
-       actions:
-         - action: input_select.select_option
-           target:
-             entity_id: input_select.frame_album
-           data:
-             option: "{{ trigger.id }}"
-         - set_conversation_response: "Okay. The frame will show the {{ trigger.id }} album next time it wakes."
+   frame_next_picture:
+     alias: "Frame: next picture"
+     mode: single
+     sequence:
+       - action: script.frame_wake
+         response_variable: wake
+       - if: "{{ not wake.awake }}"
+         then:
+           - stop: "The frame did not wake"
+             error: true
+       - action: bloomin8_eink_canvas.show_next
+         target:
+           entity_id: media_player.frame_media_player
+       - delay: "00:00:45"
+       - action: bloomin8_eink_canvas.refresh_device_info
+         target:
+           entity_id: media_player.frame_media_player
+       - action: bloomin8_eink_canvas.sleep
+         target:
+           entity_id: media_player.frame_media_player
    ```
 
-   Now "Penguin Frog, show the travel album on the frame" works, and so does picking from the dropdown on a dashboard. Type the sentence into Assist first. If it works typed but not spoken, Speech-to-Phrase has to learn it: see [Adding a command](../home-assistant-quickstart.md#adding-a-command).
-
-The new album shows at the frame's next wake, not at once, because the hub can't reach a sleeping frame. For a way to show it right away, see [Ideas to try next](#ideas-to-try-next).
-
-To add an album later, change three places: a new Album Slideshow entry, a new option in the dropdown, and a new line in both `cameras` and the sentence triggers.
-
-### 12. Send the current picture to your phone
-
-The copy in `/media/frame/album.jpg` is the picture the frame shows, cropped for the frame but in normal colors, so it looks right on a phone.
-
-1. Install the Home Assistant app on your phone and sign in. It adds a notify action named `notify.mobile_app_<your phone>`.
-2. Add the automation:
+2. Add the automation to `automations.yaml`:
 
    ```yaml
-     - alias: "Frame: send the current picture to my phone"
-       triggers:
-         - trigger: conversation
-           command: "send [me] the frame (picture|photo)"
-       variables:
-         camera: camera.<your slideshow camera>
-       actions:
-         - action: notify.mobile_app_<your phone>
-           data:
-             message: "Here is the picture on the frame."
-             data:
-               image: /media/local/frame/album.jpg
-               clickAction: "{{ state_attr(camera, 'current_url') }}"   # Android: opens when tapped
-               url: "{{ state_attr(camera, 'current_url') }}"           # iOS: the same
-         - set_conversation_response: "On its way to your phone."
+   - id: frame_next_picture_by_voice
+     alias: "Frame: next picture by voice"
+     triggers:
+       - trigger: conversation
+         command:
+           - "(next|new) (picture|photo) [on the frame]"
+           - "(change|switch) the [frame] (picture|photo)"
+     actions:
+       - action: script.turn_on
+         target:
+           entity_id: script.frame_next_picture
+       - set_conversation_response: "On it. I'm waking the frame, so give me a minute."
    ```
 
-   If you switch albums (section 11), use the same `variables` block here as in the section 9 automation.
+3. Reload **Scripts** and **Automations**, then type `next picture` into Assist. If it works typed but not spoken, Speech-to-Phrase has to learn the sentence: see [Adding a command](../home-assistant-quickstart.md#adding-a-command).
 
-Things to know, and to check the first time:
+Now "Penguin Frog, next picture" works. You can also run **Frame: next picture** from the interface.
 
-- **The link to the original.** Album Slideshow's camera has a `current_url` attribute, "URL of the current slide". Not confirmed: that it is filled for a Google Photos album, or what it opens. Look at the camera's attributes under **Settings > Tools > States**. If it is empty, delete the two link lines. The picture is still attached.
-- **Which picture.** For the 45 minutes between the automation in section 9 and the frame's wake, the copy is already the next picture. The same is true if the frame misses a wake.
-- **Size.** The attached copy is 1440 x 1920, not the full original. The limit for an attached picture is 10 MB.
-- **Away from home.** The app's docs say an attachment must be reachable from the internet, or the phone must be on the same network. Away from home it needs [remote access](optional-remote-access.md).
-- **Who gets it.** The automation names one phone. To send it to whoever asked, you would need one automation per person, or a notify group. Not worked out here.
-- Not confirmed: that the phone shows a fresh picture each time, since the file name never changes.
+Why it is built this way:
 
-### 13. Pause when nobody is home
+- Assist speaks the reply when the automation finishes, not when the reply is set. The work takes about a minute, so the automation starts the script with `script.turn_on`, which doesn't wait, and replies at once.
+- So Penguin Frog says "on it" even when the wake then fails. Look at the script's last run under **Settings > Automations & scenes > Scripts** if the picture doesn't change.
+- The 45 second wait lets the screen finish before the frame is told to sleep. Not confirmed: that telling it to sleep sooner would cut the redraw short. Try a shorter wait once it works: the less time awake, the better.
+- Not confirmed: whether the frame's own next change keeps its time, or counts again from the change you asked for. Read `next_time` in the frame's device info before and after to find out.
 
-1. On each person's phone, open the Home Assistant app and let it share location all the time, so it reports when the app is closed. In **Settings > People**, check each person has their phone as a tracker.
-2. Check `zone.home` under **Settings > Tools > States**. Its state is the number of people at home.
-3. Add the automation. It turns BLOOMIN8 Pull's switch off, which pauses the frame, when the count reaches zero, and on again when someone is back:
+### 11. Measure the battery
 
-   ```yaml
-     - alias: "Frame: pause when nobody is home"
-       triggers:
-         - trigger: state
-           entity_id: zone.home
-       actions:
-         - action: "switch.turn_{{ 'on' if states('zone.home') | int(0) > 0 else 'off' }}"
-           target:
-             entity_id: switch.bloomin8_pull_<name>_pull_enabled
-   ```
+The page removes the wakes it can. What is left has to be measured, because the vendor gives no figures.
 
-What pausing does, and what it doesn't:
+- **Ignore readings taken on the charger.** On 19 Dec 2026 the frame read 55%, then 100% while charging, then 55% again 34 minutes later. It probably reports 100% whenever it's plugged in.
+- **Don't wake the frame to read the battery.** `sensor.frame_battery` updates at each refill and each "next picture", because both read the frame before it sleeps. Look at the sensor's history after two refills.
+- **The reading is a whole percent.** One percent is about 100 mAh, so a single refresh won't show. Measure over many.
 
-- While the switch is off, the section 9 automation skips its turn, so the album doesn't move on with nobody there to see it.
-- BLOOMIN8 Pull hands the frame the same picture again, with the next wake time (read from its code).
-- **The frame still wakes at every scheduled hour.** The hub can't tell a sleeping frame to stay asleep. So pausing can save the screen refresh, but not the wake and the Wi-Fi check-in.
-- Not confirmed: that the frame skips the refresh when it is handed the same picture. Test it: turn the switch off, and watch the frame at its next wake hour. If the screen flashes and redraws, pausing saves almost nothing yet. See [Ideas to try next](#ideas-to-try-next).
-- A guest or a house sitter has no phone in Home Assistant. Turn this automation off while they stay.
-- Someone who comes home after the 45-minute mark sees the old picture for one more wake.
+[Frame battery](../frame-battery.md) has the findings so far, the tests that give a cost per refresh and per hour awake, and the sum for days per charge.
 
 ## Where pictures are stored
 
-Album size is not a storage concern on this route. Nothing is downloaded in bulk, and switching albums deletes nothing.
-
 | Place | What it holds |
 | --- | --- |
-| Google Photos | The albums themselves |
-| Album Slideshow, on the hub | The list of each album's pictures, kept on disk, up to 20,000 pictures per album. Pictures are downloaded "at the size the slideshow shows them" and kept in memory, up to the **Image cache size** setting (75 MB per album by default) |
-| `/media/frame/album.jpg` | One picture: the copy in normal colors |
-| `/media/bloomin8/portrait/album.jpg` | One picture: the prepared one, replaced each time |
-| `/config/www/bloomin8/<device>/` | One picture: the one handed to the frame. BLOOMIN8 Pull empties this folder at every check-in |
-| The frame | It downloads one picture per wake. The vendor's pages don't say whether a pulled picture is kept. The FAQ says only that the frame "caches recent images locally" |
+| Google Photos | The album itself |
+| Album Slideshow, on the hub | The list of the album's pictures, kept on disk. Pictures are downloaded as they are shown and kept in memory, up to its **Image cache size** setting |
+| `/media/frame/original.jpg` | One picture: the latest one taken from the album, before editing |
+| `/media/frame/gallery/` | The prepared pictures from the last refill, `001.jpg` up to the gallery size |
+| The frame's `album` gallery | The same pictures. The frame plays these |
 
-The product page lists the frame's memory as 32 GB, and a prepared picture is well under 1 MB. To see whether pulled pictures pile up anyway, wake the frame and run `curl "http://<frame address>/deviceInfo"`. Note `free_size` and `total_size` (in bytes), and look again after a few weeks.
-
-It is different when pictures are sent from the BLOOMIN8 app or the vendor's integration. Those upload pictures into galleries on the frame, where they stay until deleted. The vendor's device API can list a gallery and delete a picture from it.
+A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not a concern. To check, wake the frame and read `free_size` in its device info.
 
 ## Done when
 
-- [ ] The frame shows a picture from the hub's folder
-- [ ] The picture changes at the next scheduled wake
-- [ ] A picture added to the Google Photos album reaches the frame with no copying by hand
-- [ ] The color test in section 8 is done, and its result is written down
-- [ ] Changing **Order mode** changes which picture comes next
-- [ ] "Show the travel album on the frame" changes the album at the next wake
-- [ ] "Send me the frame picture" puts the picture on your phone
-- [ ] The switch turns off when everyone leaves, and on when someone returns
-- [ ] The battery sensor has a value
+- [ ] Scheduled pull is off on the frame
+- [ ] The test in section 3 is done, and its results are written into the open questions
+- [ ] **Wake (Bluetooth)** wakes the frame from the hub, or you know it doesn't
+- [ ] **Frame: refill the gallery** puts 30 pictures from the album on the frame and ends with the frame asleep
+- [ ] The picture changes by itself, twice a day
+- [ ] "Penguin Frog, next picture" changes the picture within about a minute
+- [ ] Changing **Frame changes per day** changes how often the picture changes
+- [ ] The battery sensor has a value taken off the charger
 - [ ] A backup is taken
 
 ## Notes and limits
 
-- BLOOMIN8 Pull is community software, in active development (its README says so), and configured in YAML only.
-- It supports several frames since 0.2.0, each with its own orientation, schedule, pause switch and picture history.
-- BLOOMIN8 Pull chooses at random from its folder, skipping recently shown files (the code keeps a history of about half the files, at least 5 and at most 250). With one file in the folder it always serves that file, so the order comes from Album Slideshow.
-- Album Slideshow is community software too. It reads Google's public web pages, not a documented API, so its docs warn that "album refreshes fail until the integration is updated" if Google changes them. Videos in the album are skipped.
-- The frame's wake hours are whole hours, set in YAML. BLOOMIN8 Pull has no action or entity to change them while running.
-- Each check-in clears the frame's published folder and copies the chosen picture in.
-- With the switch off, no new picture is chosen. The frame gets its last picture again and its next wake time. It still wakes on schedule: see [section 13](#13-pause-when-nobody-is-home).
-- Pictures published under `/local/` are not protected by Home Assistant's login. Home Assistant's docs say "if the URL is known, can be accessed by anybody without authentication". So anyone on your home network who knows the address can fetch the picture. Keep private photos in mind.
-- The frame's download client is simple. Per the vendor document, the picture URL must give a `Content-Length`, no redirect, and no gzip or chunked encoding. Plain `http://` on the home network avoids the TLS problems it lists. Whether Home Assistant's `/local/` meets all of these hasn't been tested.
-- Wake, render and refresh takes about 10 to 30 s, per the vendor document. The old "about 20 s" figure had no source, and the product page gives no refresh time.
-- Battery life: the product page says "1-3 years on a daily refresh basis". It gives no figure for two wakes a day. The fewer wakes per day, the longer the battery lasts. Two a day (say 6:00 and 18:00) is a sensible start.
-- If the hub ever answers a check-in with a bare HTTP 204, the frame may never wake again (vendor document). BLOOMIN8 Pull already avoids this. If you write your own endpoint, keep it in mind.
-- Open question: whether the frame's button triggers an immediate check-in. None of the sources checked says so. The product page lists only a "Sleep button".
+- The vendor's integration and Album Slideshow are both custom software. Read each project's README for current settings.
+- Album Slideshow reads Google's public web pages, not a documented API, so its docs warn that "album refreshes fail until the integration is updated" if Google changes them. Videos in the album are skipped.
+- The hub doesn't know which picture the frame is showing. The frame chooses, and the hub only finds out when it reads the frame during a wake.
+- The frame's API has no login. Anyone on your home network can upload to it or read its gallery.
+- Open question: whether the frame's own button wakes it. The product page lists only a "Sleep button".
+- The frame's `sleep_duration` setting ("deep sleep duration in seconds between scheduled wake-ups") was 3 days on the owner's frame. How it combines with a slideshow's interval isn't documented. Section 3, item 7 checks it.
+- A wake, render and display takes about 10 to 30 seconds, per the vendor's pull document. The product page gives no refresh time.
 
 ## Ideas to try next
 
-- **Show it now.** The vendor's [integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component) can wake the frame over Bluetooth and upload a picture at once, so an album switch wouldn't wait for the next wake. It needs the hub's Bluetooth, or an ESPHome Bluetooth proxy, in range of the frame. Not confirmed: that it can be used on a frame that is also in scheduled pull mode.
-- **A pause that skips the refresh.** The vendor document has a reply for "no new image" (a `204` status inside the JSON body). BLOOMIN8 Pull doesn't send it while paused. If the test in section 13 shows the screen redrawing, ask for it on the [project's issues page](https://github.com/fwmone/bloomin8_pull/issues).
-- **Albums by season or time of day.** An [automation](https://www.home-assistant.io/docs/automation/trigger/) that sets the `Frame album` dropdown, or **Order mode**, on a date or at a time.
-- A low-battery notification: an automation with a numeric state trigger on the battery sensor, sending a phone message through the [Companion app](https://companion.home-assistant.io/docs/notifications/notifications-basic/).
-- A dashboard card showing the current picture, using the `last_image_url` attribute with a [picture card](https://www.home-assistant.io/dashboards/picture/). The BLOOMIN8 Pull README has a full example.
-- A generated picture, such as a calendar or weather image, made by a script ([shell command](https://www.home-assistant.io/integrations/shell_command/)) and saved into the picture folder. You write the script. There is no official recipe.
-- **Albums outside Google.** Album Slideshow also reads Immich, iCloud shared albums, a local folder and others, with the same settings. See its [provider setup](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md).
+- **An ESPHome Bluetooth proxy near the frame.** A small ESP32 board that passes the hub's Bluetooth wake on. Home Assistant recommends one over a built-in adapter. [Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)
+- **A low-battery message.** An automation with a numeric state trigger on `sensor.frame_battery`, sending a phone message through the [Companion app](https://companion.home-assistant.io/docs/notifications/notifications-basic/).
+- **Refill by voice.** A sentence trigger that starts `script.frame_refill_gallery`, for when you've just added pictures to the album. It costs one wake.
+- **Switch albums.** One Album Slideshow entry per album, a dropdown helper that picks the camera, and a refill after each switch. Each switch costs one wake.
+- **Send the current picture to your phone.** The hub would have to read the frame's **Current Image** sensor during a wake to know which picture it is, then send its copy from `/media/frame/gallery/`.
+- **A generated picture**, such as a calendar or weather image, made by a script and uploaded with the frame API's `show_now=1`. You write the script.
+- **Albums outside Google.** Album Slideshow also reads Immich, iCloud shared albums, a local folder and others. See its [provider setup](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md).
 
 ## References
 
-- [BLOOMIN8 Pull integration](https://github.com/fwmone/bloomin8_pull) (README, CHANGELOG and code, version 0.2.3)
-- [Vendor's Schedule Pull API document](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component/blob/main/docs/Schedule_Pull_API.md) and [Configure Schedule Pull](https://bloomin8.readme.io/reference/put_upstream-pull-settings.md)
-- Vendor's device API reference: [device info](https://bloomin8.readme.io/reference/get_deviceinfo.md) (`gamma`, `saturation`, `dither`, `free_size`), [list a gallery](https://bloomin8.readme.io/reference/get_gallery.md), [delete a picture](https://bloomin8.readme.io/reference/post_image-delete.md)
-- [BLOOMIN8 official Home Assistant integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component) (version 1.7.0, push-based; not used here)
-- [BLOOMIN8 E-Ink Canvas 13.3" product page](https://bloomin8.com/products/bloomin8-eink-canvas) · [FAQ](https://bloomin8.com/pages/faq) · [photo features](https://bloomin8.com/pages/explore-photos) · [app listing](https://apps.apple.com/us/app/-/id6737453755) (version 1.5.1)
+- Vendor's device API reference: [device info](https://bloomin8.readme.io/reference/get_deviceinfo.md) · [show](https://bloomin8.readme.io/reference/post_show.md) · [show next](https://bloomin8.readme.io/reference/post_shownext.md) · [sleep](https://bloomin8.readme.io/reference/post_sleep.md) · [settings](https://bloomin8.readme.io/reference/post_settings.md) · [upload](https://bloomin8.readme.io/reference/post_upload.md) · [create a gallery](https://bloomin8.readme.io/reference/put_gallery.md) · [list a gallery](https://bloomin8.readme.io/reference/get_gallery.md) · [playlists](https://bloomin8.readme.io/reference/put_playlist.md) · [scheduled pull settings](https://bloomin8.readme.io/reference/put_upstream-pull-settings.md)
+- [BLOOMIN8 Home Assistant integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component) (version 1.7.0, README and code) · its [Schedule Pull API document](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component/blob/main/docs/Schedule_Pull_API.md)
+- [BLOOMIN8 E-Ink Canvas 13.3" product page](https://bloomin8.com/products/bloomin8-eink-canvas) · [FAQ](https://bloomin8.com/pages/faq)
+- [BLOOMIN8 Pull](https://github.com/fwmone/bloomin8_pull) (community; the fallback, not used here)
 - [`prepare_frame_picture.py`](../../scripts/README.md) (this repo) · [eink-optimize](https://github.com/fwmone/eink-optimize) (its settings for this frame)
-- [Home Assistant: Marketplace](https://www.home-assistant.io/integrations/marketplace/) (custom repositories, connecting GitHub) · [HACS and the Marketplace](https://www.hacs.xyz/docs/marketplace/)
-- [Home Assistant HTTP integration](https://www.home-assistant.io/integrations/http/) (`/local/`)
-- [Google Photos integration](https://www.home-assistant.io/integrations/google_photos/) (upload only) · [Google Photos API updates](https://developers.google.com/photos/support/updates)
-- [Album Slideshow](https://github.com/eyalgal/album_slideshow): [provider setup](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md#google-photos) (shared album links, limits) and [reference](https://github.com/eyalgal/album_slideshow/blob/main/docs/reference.md) (settings, actions, camera attributes)
-- [Google Photos Ambient API](https://developers.google.com/photos/ambient/guides/get-started) · [configuring an app for it](https://developers.google.com/photos/ambient/guides/configure-your-app)
-- Home Assistant: [camera snapshot action](https://www.home-assistant.io/actions/camera.snapshot/) · [shell command](https://www.home-assistant.io/integrations/shell_command/) · [sentence trigger](https://www.home-assistant.io/triggers/conversation/) · [dropdown helper](https://www.home-assistant.io/integrations/input_select/) · [number helper](https://www.home-assistant.io/integrations/input_number/) · [zone](https://www.home-assistant.io/integrations/zone/) · [presence detection](https://www.home-assistant.io/getting-started/presence-detection/)
-- Companion app: [notifications](https://companion.home-assistant.io/docs/notifications/notifications-basic/) · [attachments](https://companion.home-assistant.io/docs/notifications/notification-attachments/)
+- [Album Slideshow](https://github.com/eyalgal/album_slideshow): [provider setup](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md#google-photos) and [reference](https://github.com/eyalgal/album_slideshow/blob/main/docs/reference.md)
+- [Google Photos API updates](https://developers.google.com/photos/support/updates) · [Google Photos integration](https://www.home-assistant.io/integrations/google_photos/) (upload only) · [Ambient API](https://developers.google.com/photos/ambient/guides/get-started)
+- Home Assistant: [Marketplace](https://www.home-assistant.io/integrations/marketplace/) · [Bluetooth](https://www.home-assistant.io/connectivity/bluetooth/) · [shell command](https://www.home-assistant.io/integrations/shell_command/) · [RESTful command](https://www.home-assistant.io/integrations/rest_command/) · [scripts](https://www.home-assistant.io/integrations/script/) · [stop](https://www.home-assistant.io/building-blocks/stop/) · [sentence trigger](https://www.home-assistant.io/triggers/conversation/) · [set conversation response](https://www.home-assistant.io/actions/set_conversation_response/) · [number helper](https://www.home-assistant.io/integrations/input_number/) · [date and time helper](https://www.home-assistant.io/integrations/input_datetime/) · [camera snapshot](https://www.home-assistant.io/actions/camera.snapshot/)
+- [curl manual](https://curl.se/docs/manpage.html) (`--retry`, `--retry-all-errors`, `--retry-max-time`)
+- [Frame battery](../frame-battery.md) (this repo): findings and tests

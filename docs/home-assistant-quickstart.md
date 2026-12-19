@@ -4,13 +4,13 @@
 
 This page explains the Home Assistant ideas the build steps rely on, for someone who writes software but is new to Home Assistant. It covers only what this project uses: the hub, voice, the frame and the IR lights. It isn't a full tour.
 
-It was written from the documentation and checked against the Home Assistant 2026.12 docs on 18 Dec 2026. The menu paths and YAML here have not been tried on the hub. Home Assistant renames things often, so see [Old names you will meet](#old-names-you-will-meet) when a blog post doesn't match your screen.
+It was written from the documentation and checked against the Home Assistant 2026.12 docs on 18 Dec 2026. Its frame examples were changed on 19 Dec 2026, when step 3 moved to BLOOMIN8's own integration. The menu paths and YAML here have not been tried on the hub. Home Assistant renames things often, so see [Old names you will meet](#old-names-you-will-meet) when a blog post doesn't match your screen.
 
 ## The short version
 
 Home Assistant is an event-driven application built around three pieces:
 
-- **A state machine.** A key-value store with one record per entity: `sensor.bloomin8_pull_hall_battery` is `87`, `light.living_room_lights` is `on`.
+- **A state machine.** A key-value store with one record per entity: `sensor.frame_battery` is `87`, `light.living_room_lights` is `on`.
 - **Actions.** Named procedures you can call, such as `light.turn_on`. Think of them as the write API.
 - **An event bus.** Every state change fires an event. Automations subscribe to those events.
 
@@ -23,7 +23,7 @@ flowchart LR
         Apps["Apps<br/>Speech-to-Phrase, Piper,<br/>Assist Satellite"]
     end
     subgraph Core["Home Assistant"]
-        Int["Integrations<br/>ESPHome, Wyoming Protocol,<br/>BLOOMIN8 Pull"]
+        Int["Integrations<br/>ESPHome, Wyoming Protocol,<br/>BLOOMIN8"]
         SM["State machine<br/>one state per entity"]
         AR["Actions<br/>light.turn_on, button.press"]
         Bus["Event bus"]
@@ -43,7 +43,7 @@ flowchart LR
 
 | Concept | What it is | In this project | Docs |
 | --- | --- | --- | --- |
-| Integration | Code inside Home Assistant that connects it to a device, app or service. Each has a unique name, its domain | ESPHome, Wyoming Protocol, System Monitor, the weather integration, BLOOMIN8 Pull (a custom integration) | [Concepts](https://www.home-assistant.io/getting-started/concepts-terminology/) · [Integrations list](https://www.home-assistant.io/integrations/) |
+| Integration | Code inside Home Assistant that connects it to a device, app or service. Each has a unique name, its domain | ESPHome, Wyoming Protocol, System Monitor, the weather integration, BLOOMIN8's integration for the frame (a custom integration) | [Concepts](https://www.home-assistant.io/getting-started/concepts-terminology/) · [Integrations list](https://www.home-assistant.io/integrations/) |
 | Device | A physical or logical unit that groups entities | The AtomS3 Lite, the voice satellite, the frame | [Concepts](https://www.home-assistant.io/getting-started/concepts-terminology/) |
 | Entity | One thing Home Assistant tracks or controls, with a state | A battery sensor, a light, a button that sends one IR code | [Entities and domains](https://www.home-assistant.io/docs/configuration/entities_domains/) |
 | State and attributes | The entity's current value as text, plus a dictionary of extra data | `on`, `87`, a timestamp; attributes such as the unit or friendly name | [State objects](https://www.home-assistant.io/docs/configuration/state_object/) |
@@ -60,10 +60,10 @@ flowchart LR
 
 Yes, entities are the central idea. Almost everything you see or control is one, and the rest of the system is built on them.
 
-- **The ID has two parts:** `domain.object_id`. In `sensor.bloomin8_pull_hall_battery`, `sensor` is the domain (the entity type) and `bloomin8_pull_hall_battery` is the object ID. Renaming an entity in the interface doesn't change its ID.
+- **The ID has two parts:** `domain.object_id`. In `sensor.frame_battery`, `sensor` is the domain (the entity type) and `frame_battery` is the object ID. Renaming an entity in the interface doesn't change its ID.
 - **The domain decides what you can do with it.** A `sensor` is read-only. A `light` accepts `light.turn_on`. A `button` accepts `button.press`, and its state is the time it was last pressed. A `switch` accepts `switch.turn_on` and `switch.turn_off`.
 - **The state is always text**, even when it looks like a number. Extra data lives in attributes.
-- **An integration creates entities for you.** One device usually brings several. A frame named `Hall` in step 3 brings `sensor.bloomin8_pull_hall_battery`, `binary_sensor.bloomin8_pull_hall_last_pull_success` and `switch.bloomin8_pull_hall_pull_enabled`.
+- **An integration creates entities for you.** One device usually brings several. A frame named `Frame` in step 3 brings `sensor.frame_battery`, `button.frame_wake_bluetooth`, `select.frame_max_idle_time` and more.
 - **Entities can be disabled.** Many integrations create some entities switched off. If your CPU and fan sensors came from [System Monitor](https://www.home-assistant.io/integrations/systemmonitor/), that is why you had to enable them: its docs say all its entities are disabled by default. They list "Processor temperature", "Processor use" and "Fan speed".
 
 To browse them, go to **Settings > Devices & services > Entities**. To see the raw state and attributes of any entity, go to **Settings > Tools > States**.
@@ -85,7 +85,7 @@ They often come in pairs: the app does the work and an integration connects Home
 
 So "install the app, then accept the integration it offers" in the step pages is two separate things happening.
 
-A **custom integration** is one that doesn't ship with Home Assistant, such as BLOOMIN8 Pull. It is published "at their own risk" and the Home Assistant project doesn't support it.
+A **custom integration** is one that doesn't ship with Home Assistant, such as BLOOMIN8's integration for the frame. It is published "at their own risk" and the Home Assistant project doesn't support it.
 
 ### Actions
 
@@ -103,10 +103,10 @@ The target can be an entity, a device, an area, a floor or a label. Try any acti
 
 ### Interface or YAML
 
-Most things are set up in the interface, and Home Assistant stores them itself. A few are still set in `configuration.yaml`. In this project those are BLOOMIN8 Pull, the template light (if step 4 needs one), and YAML custom sentences. Settings keep moving from the file to the interface: the web port was set there until 2026.8, and is now under **Settings > System > Network**.
+Most things are set up in the interface, and Home Assistant stores them itself. A few are still set in `configuration.yaml`. In this project those are the frame's shell and RESTful commands (step 3), the template light (if step 4 needs one), and YAML custom sentences. Settings keep moving from the file to the interface: the web port was set there until 2026.8, and is now under **Settings > System > Network**.
 
 - Edit the file with the **File editor** or **Studio Code Server** app.
-- Keep secrets out of it: write `access_token: !secret bloomin8_pull_token` and put the value in `secrets.yaml`. See [storing secrets](https://www.home-assistant.io/docs/configuration/secrets/).
+- Keep secrets out of it: write a line such as `api_key: !secret weather_api_key` and put the value in `secrets.yaml`. See [storing secrets](https://www.home-assistant.io/docs/configuration/secrets/).
 - After a change, go to **Settings > Tools > YAML**. Check the configuration there, then reload the part you changed. If it isn't in the reload list, restart Home Assistant.
 
 ## How a light differs from the voice assistant
@@ -208,19 +208,19 @@ The app is experimental, so read its documentation for the current options.
 
 The quickest way is an automation with a sentence trigger. In **Settings > Automations & scenes**, create an automation, choose **Sentence** as the trigger, and add the action **Set conversation response** for the spoken reply.
 
-The same thing in YAML, as a sketch that pauses the frame's picture changes:
+The same thing in YAML, as a sketch that shows the next picture on the frame. It assumes the frame is awake. [Step 3](steps/3-frame.md#10-next-picture-by-voice) has the full version, which wakes it first:
 
 ```yaml
-alias: "Voice: pause the frame"
+alias: "Voice: next picture"
 triggers:
   - trigger: conversation
     command:
-      - "(pause|stop) the [picture] frame"
+      - "(next|new) (picture|photo) [on the frame]"
 actions:
-  - action: switch.turn_off
+  - action: bloomin8_eink_canvas.show_next
     target:
-      entity_id: switch.bloomin8_pull_hall_pull_enabled
-  - set_conversation_response: "Frame paused"
+      entity_id: media_player.frame_media_player
+  - set_conversation_response: "Here comes the next one"
 ```
 
 In a sentence, `[word]` is optional, `(a|b)` gives alternatives, and `{name}` captures a wildcard into `trigger.slots.name`. Don't use punctuation. The [sentence trigger page](https://www.home-assistant.io/triggers/conversation/) has the full syntax.
