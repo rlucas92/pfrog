@@ -107,7 +107,7 @@ Put the hub and mic where you'll talk to it, away from a TV and not boxed in. Se
 
 - **Timers:** "set a 10 minute timer" is built in, and the Assist Satellite app rings when it ends. [Built-in sentences](https://www.home-assistant.io/voice_control/builtin_sentences/)
 - **Announcements:** make the hub speak a message, for example when the frame's battery is low. [`assist_satellite.announce`](https://www.home-assistant.io/actions/assist_satellite.announce/)
-- **Your own sentences:** a sentence trigger can pause the frame or run any automation, and Speech-to-Phrase picks the trigger up by itself. [Custom sentences](https://www.home-assistant.io/voice_control/custom_sentences/)
+- **Your own sentences:** a sentence trigger can show the next picture on the frame or run any automation, and Speech-to-Phrase picks the trigger up by itself. [Custom sentences](https://www.home-assistant.io/voice_control/custom_sentences/)
 - **Ask a question by voice:** the satellite can ask and use the spoken answer. [Assist Satellite actions](https://www.home-assistant.io/integrations/assist_satellite/)
 - **A second wake word:** the app has a second slot, set with `wake_word_2` or the **Wake Word** selects. [Assist Satellite app documentation](https://github.com/OHF-Voice/apps/blob/main/assist_satellite/DOCS.md)
 
