@@ -1,8 +1,8 @@
 # E-ink frame and voice hub: design
 
-Last updated 18 Dec 2026, after a review of every page against the current Home Assistant (2026.12) and ESPHome (2026.12.1) docs. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (a Claude Sheet).
+Last updated 18 Dec 2026, after a review of every page against the current Home Assistant (2026.12) and ESPHome (2026.12.1) docs, and the addition of optional remote access. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (a Claude Sheet).
 
-A Raspberry Pi 5 hub runs Home Assistant. It answers voice commands spoken at the hub, controls the lights by infrared, and holds the picture for a battery-powered BLOOMIN8 e-ink frame. The frame wakes on a schedule and fetches that picture over home Wi-Fi. Voice and light control stay on the home network, with no cloud service. The one exception is the frame's pictures: they come from a Google Photos album, which the hub fetches over the internet.
+A Raspberry Pi 5 hub runs Home Assistant. It answers voice commands spoken at the hub, controls the lights by infrared, and holds the picture for a battery-powered BLOOMIN8 e-ink frame. The frame wakes on a schedule and fetches that picture over home Wi-Fi. Voice and light control stay on the home network, with no cloud service. The one exception is the frame's pictures: they come from a Google Photos album, which the hub fetches over the internet. Opening Home Assistant from outside the home is optional, and goes through Tailscale.
 
 ## At a glance
 
@@ -32,6 +32,7 @@ flowchart LR
 | Frame | Shows the picture; wakes, fetches, sleeps | BLOOMIN8 E-Ink Canvas 13.3" (1st Gen), 1200 x 1600 six-color e-ink, 10,000 mAh battery, 2.4 GHz Wi-Fi | Stock firmware in scheduled pull mode | Bought |
 | Lights | Turns the remote-controlled lights on and off | M5Stack AtomS3 Lite (C124), ESP32-S3 with a built-in IR LED, on USB power near the lights | ESPHome, plus Home Assistant's LED Infrared integration if the remote matches one of its layouts | Ordered |
 | Control | Pick pictures, change settings | Any phone, tablet or computer | Browser or the Home Assistant app | Ready |
+| Remote access (optional) | Opens Home Assistant from outside the home, on your own devices only | None | Tailscale app on the hub, Tailscale on the phone | Nothing to buy |
 | Satellite (later) | Voice in a second room | Plan so far: ReSpeaker Lite with XIAO ESP32S3, case, 5 V 2 A supply, aux cable to a speaker. The choice is still open: see [step 6](steps/6-satellite.md) | ESPHome | Not bought |
 
 ## Decisions
@@ -44,7 +45,8 @@ flowchart LR
 - **Lights:** the AtomS3 Lite sends the lights' IR codes. It runs ESPHome, so Home Assistant sees it natively. It only sends codes (it can't learn them). M5Stack gives no range for its single small IR LED, so it goes close to the lights with a clear line of sight, and the range is tested in place. Home Assistant's LED Infrared integration (new in 2026.8) turns the common 10 to 44-key LED remotes into a light with no codes to find, so [step 4](steps/4-lights.md) tries that first. If the remote doesn't match, the fallback is one ESPHome button per code under a template light. USB only powers it: Home Assistant talks to it over Wi-Fi, so it can sit on any charger near the lights. To capture codes the remote won't give up online, an M5Stack Unit IR (U002, $3.95 at Electromaker) plugs into its Grove port for the one-off capture.
 - **More lights:** each spot or room with IR lights gets its own AtomS3 Lite on Wi-Fi and a USB charger, because IR needs line of sight. Where a remote's codes have to be captured, one Unit IR is moved between boards.
 - **Satellite (later):** a ReSpeaker Lite **with the XIAO ESP32S3**. The XIAO adds the Wi-Fi and runs ESPHome, so the board can work away from the Pi. The USB version can't do this on its own. Either way, the board needs the I2S firmware (the 48 kHz build) for this role. Nothing is bought yet, and Home Assistant Voice Preview Edition does the same job with no firmware flashing or soldering, so [step 6](steps/6-satellite.md) compares them before anything is ordered. A Rabbit R1 flashed to plain Android can fill the same role with no new hardware; see [uses for the Rabbit R1](steps/optional-rabbit-r1.md).
-- **Communication:** local Wi-Fi only. The frame starts every exchange, because it's asleep most of the time and the hub can't reach it.
+- **Communication:** local Wi-Fi only for voice, the lights and the frame. The frame starts every exchange, because it's asleep most of the time and the hub can't reach it.
+- **Remote access (optional):** Tailscale, with the community Tailscale app on the hub and Tailscale on the phone. Away from home the address is `https://<hub tailnet name>`, shared with Tailscale Serve so only devices in your own tailnet can open it. The router needs no open port, and the free Personal plan covers it. Tailscale's servers handle sign-in and exchange public keys; the traffic is encrypted end to end. At home the hub is still `http://penguinfrog.local`. See [remote access with Tailscale](steps/optional-remote-access.md).
 
 ## How it works
 
@@ -87,6 +89,7 @@ flowchart LR
 | Hub | [Speech fallback gateway](https://github.com/seb5594/Home-Assistant-Assist-AI-Router-App) (Assist AI Router; community, one maintainer; later and only if needed) | Sends each command to Speech-to-Phrase first, and to the open-ended engine only when nothing matches |
 | Hub | [BLOOMIN8 Pull integration](https://github.com/fwmone/bloomin8_pull) (community, installed through the Marketplace, formerly HACS) | Answers the frame's check-ins with the current picture and next wake time; reports battery |
 | Hub | [ESPHome Device Builder](https://esphome.io/) | Builds and updates firmware for the AtomS3 Lite and, later, the satellite |
+| Hub | [Tailscale app](https://github.com/hassio-addons/app-tailscale) (community; optional) | Puts the hub on your tailnet and serves Home Assistant over HTTPS to your own devices |
 | Frame | BLOOMIN8 stock firmware | Scheduled pull: wake, ask the hub, display, sleep |
 | Hub | [LED Infrared](https://www.home-assistant.io/integrations/led_infrared/) (if the remote matches) | Makes a light from a common LED remote layout and sends its commands through the AtomS3 Lite |
 | Lights | ESPHome on the AtomS3 Lite | Sends IR codes when Home Assistant asks |
@@ -106,6 +109,9 @@ flowchart LR
 - **wyoming-satellite and the Assist Microphone app:** the earlier ways to use a mic on the hub. Both are retired in favor of the Assist Satellite app.
 - **BLOOMIN8's own Home Assistant integration:** it pushes pictures to the frame, so the frame must be awake, which means waking it over Bluetooth or keeping it awake. That costs battery. It could still be added later for showing a picture on demand.
 - **Google's Library API, and Home Assistant's Google Photos integration, as the way to read the album:** since 31 Mar 2025 the Library API only returns pictures an app uploaded itself (Google's [update notice](https://developers.google.com/photos/support/updates)), and the Home Assistant integration only uploads. Google Photos is still the picture source, by another route (see Pictures under Decisions).
+- **Home Assistant Link for remote access** (formerly Home Assistant Cloud): it works and is the option Home Assistant recommends, but it is a subscription ($6.50 a month on 18 Dec 2026), which the owner doesn't want.
+- **NordVPN for remote access:** the owner already pays for it. The regular service protects outgoing traffic and gives no way in to a device at home. Its Meshnet feature links devices the way Tailscale does, but NordVPN has no app for Home Assistant OS, so it would need a computer left on at home to route to the hub.
+- **The WireGuard app, a reverse proxy, or port forwarding for remote access:** each needs an open router port or puts Home Assistant on the public internet.
 - **Google's Picker API for the album:** you choose the pictures by hand in a Google screen each time, so adding to the album would not be enough.
 
 ## Open questions
@@ -124,6 +130,9 @@ flowchart LR
 - [ ] **Satellite hardware:** Rabbit R1, Home Assistant Voice Preview Edition, or the ReSpeaker Lite with XIAO build (step 6). Nothing is bought yet.
 - [ ] **Rabbit R1 flashing:** the R1 Escape project's only release is from 2024, and it has open 2026 reports of failures on newer R1 firmware. Check them, and take the system backup, before flashing. It may be one-way.
 - [ ] **Hub and satellite both hearing the wake word:** the Home Assistant docs don't say what happens, and no fix is documented. Test it once there are two.
+- [ ] **Remote access on this hub:** untested. Does the plain `http://<hub tailnet name>` address load with the Tailscale app's default settings, and does Tailscale Serve work with Home Assistant on port 80? The app's documentation doesn't say which port Serve forwards to ([remote access page](steps/optional-remote-access.md)).
+- [ ] **NordVPN and inbound connections:** NordVPN's own pages on port forwarding and on keeping Meshnet returned errors when the remote access page was written, so those two points rest on search summaries and news titles. Read them in a browser to confirm.
+- [ ] **One VPN at a time on the phone:** Tailscale's docs say iOS and Android run only one VPN at once, so NordVPN and Tailscale can't both be on. See how much switching that means day to day.
 
 ## References
 
@@ -138,4 +147,5 @@ flowchart LR
 - [Home Assistant: infrared](https://www.home-assistant.io/integrations/infrared/) and [LED Infrared](https://www.home-assistant.io/integrations/led_infrared/)
 - [HACS is now the Marketplace](https://www.hacs.xyz/)
 - [BLOOMIN8 schedule pull API](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component/blob/main/docs/Schedule_Pull_API.md)
+- [Home Assistant: remote access](https://www.home-assistant.io/docs/configuration/remote/) · [Tailscale app](https://github.com/hassio-addons/app-tailscale) (community)
 - [Speech-to-Phrase announcement and limits](https://www.home-assistant.io/blog/2025/02/13/voice-chapter-9-speech-to-phrase/)

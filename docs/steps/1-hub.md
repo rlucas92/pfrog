@@ -106,7 +106,7 @@ By default the hub is `homeassistant.local`. Here you rename it `penguinfrog`.
 3. Open `http://penguinfrog.local`. If it doesn't load, use `http://<hub address>`.
 4. On **Settings > System > Network**, look at the **HTTP server** section. It should show port `80`. Leave it alone if it does. Only if it shows `8123`, change it to `80` there. Saving restarts Home Assistant, and you must confirm the change within 5 minutes, or Home Assistant puts the old setting back and restarts.
 5. Don't add an `http:` block with `server_port` to `configuration.yaml`. Since 2026.8 the port lives in the UI, and an `http:` block there is ignored (Home Assistant shows a repair notice if one is left over).
-6. The **Network** page also has the Home Assistant URL settings. Home Assistant's docs don't name the fields, so look for the local network address and set it to `http://penguinfrog.local`. Leave any internet address empty: a `.local` name only works at home.
+6. The **Network** page also has the Home Assistant URL settings. Home Assistant's docs don't name the fields, so look for the local network address and set it to `http://penguinfrog.local`. Leave any internet address empty: a `.local` name only works at home. To reach the hub from outside later, see [remote access with Tailscale](optional-remote-access.md).
 7. In the phone app's server settings, change the address to `http://penguinfrog.local`. Home Assistant tells you to update the app's URL after a port change.
 
 ### 8. Updates and backups
@@ -141,7 +141,7 @@ By default the hub is `homeassistant.local`. Here you rename it `penguinfrog`.
 - **Backups to another machine.** Add a network share as a backup location so a copy lands off the Pi without you doing anything: [Backups](https://www.home-assistant.io/common-tasks/general/backups/).
 - **Move the data to an SSD.** Keep the card as the boot disk and use the data disk feature: [Home Assistant OS common tasks](https://www.home-assistant.io/common-tasks/os/).
 - **Watch the hub's health.** See processor use, memory and disk space as entities: [System Monitor](https://www.home-assistant.io/integrations/systemmonitor/) and [Hardware](https://www.home-assistant.io/integrations/hardware/).
-- **Remote access, as a choice.** The design keeps the hub's interface, voice and light control on the home network with no cloud (only the frame's pictures are fetched from Google Photos). These options change that, so decide before turning one on: [Remote access](https://www.home-assistant.io/docs/configuration/remote/), [Home Assistant Link](https://www.home-assistant.io/link/) (the new name for Home Assistant Cloud), [Tailscale](https://www.home-assistant.io/integrations/tailscale/). These three pages were not read in detail for this page, so check them before you rely on them.
+- **Remote access.** After this step the hub only answers at home. To open it from anywhere on your own devices, with no open router port and no subscription, see [remote access with Tailscale](optional-remote-access.md). That page also compares Home Assistant Link, NordVPN and the other options.
 
 ## References
 
