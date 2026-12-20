@@ -13,7 +13,7 @@ This is the main repository for the project. It holds the documentation now, and
 
 ## Start here
 
-- **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages (plus optional pages on using a Rabbit R1 and on remote access)
+- **[Build guide](docs/guide.md)**: the six build steps, what each one involves, and links to the detailed pages (plus optional pages on using a Rabbit R1, on remote access and on your own wake words)
 - [Home Assistant quickstart](docs/home-assistant-quickstart.md): the Home Assistant concepts the steps rely on, and where to change voice settings
 - [Design](docs/design.md): components, decisions, how it works, options dropped and open questions
 - [Parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (Claude Sheet): parts, what was paid, sources and notes. Edit it there
@@ -39,6 +39,7 @@ docs/
     6-satellite.md    second-room satellite (later)
     optional-rabbit-r1.md  optional: a Rabbit R1 as satellite, dashboard or remote
     optional-remote-access.md  optional: reach the hub from outside with Tailscale
+    optional-wake-words.md  optional: train "Penguin Frog" and "Mr Bones" as wake words
 scripts/
   prepare_frame_picture.py  fits and color-adjusts a picture for the frame (step 3)
 archive/

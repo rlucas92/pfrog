@@ -248,7 +248,7 @@ Not run on the hardware yet.
 - **Announce a message on the R1** with `assist_satellite.announce`: [Assist satellite integration](https://www.home-assistant.io/integrations/assist_satellite/). Ava lists announcements and conversations as implemented.
 - **Timers on the R1.** Ava lists timers as implemented; see [built-in sentences](https://www.home-assistant.io/voice_control/builtin_sentences/).
 - **Room-aware commands** through the R1's area: same built-in sentences page.
-- **Custom wake word.** Ava can load microWakeWord models from a folder on the device: [Ava README](https://github.com/brownard/Ava).
+- **Custom wake word.** Ava can load microWakeWord models from a folder on the device: [Ava README](https://github.com/brownard/Ava). The ones from [your own wake words](optional-wake-words.md) are that kind.
 
 ## References
 
