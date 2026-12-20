@@ -56,7 +56,7 @@ Nothing is bought for this step, so the hardware is still open. The choice is yo
 | **ReSpeaker XVF3800 with XIAO** | 4 mics (the project README calls the board a 4-mic array) | No speaker. Its ESPHome project is still marked under development, and the old repository for it is archived (the config moved into the combined repository below). More expensive than the Lite | Search listings in Dec 2026 showed roughly $70 to $78 or €67 to €73, but no Seeed page was opened, so check a shop. [Project README](https://github.com/formatBCE/Respeaker-ESPHome-integration) |
 | **M5Stack Atom VoiceS3R** | Tiny, with a built-in 1 W speaker and a MEMS mic | One mic and no echo-cancelling audio chip. Its setup page and price were not read for this page, so its ESPHome support and range are not confirmed | [Product page](https://docs.m5stack.com/en/core/Atom_VoiceS3R). The product page doesn't mention ESPHome, so test close range before relying on it |
 | **Android device with Ava** | Free if you have a spare phone or tablet | Experimental app. Constant mic use. The app's port has no authentication, so home network only. Needs Android 8 or later | [Ava](https://github.com/brownard/Ava) v0.6.2, 15 Jun 2026. [Ava Pro](https://github.com/knoop7/Ava-Pro) supports Android 5 and up |
-| **Rabbit R1 flashed to plain Android, with Ava** | Free if you have one. The owner's R1 is already flashed to Android 16 | Flashing wipes it and ends its warranty. Ava on the R1 is untested, and so is the way back to rabbitOS. See the notes on the R1 page | [Uses for the Rabbit R1](optional-rabbit-r1.md) |
+| **Rabbit R1 flashed to plain Android, with Ava** | Free if you have one. The owner's R1 is already flashed to Android 16 | Flashing wipes it and ends its warranty. Ava on the R1 is untested, and so is the way back to rabbitOS. The R1 already works as a push-to-talk remote, which has no wake word. See the notes on the R1 page | [Uses for the Rabbit R1](optional-rabbit-r1.md) |
 
 The M5Stack Atom Echo is left out: no current primary source was found for it as a satellite.
 
@@ -96,7 +96,7 @@ These are for the ReSpeaker Lite with XIAO build. The ESPHome part is community 
 - **Let the house ask you a question** or start a conversation on a satellite with `assist_satellite.ask_question` and `start_conversation`: same page.
 - **Room-aware commands**: say "turn on the lights" and let the satellite's area decide which room. See [built-in sentences](https://www.home-assistant.io/voice_control/builtin_sentences/).
 - **Nicknames for rooms and devices** so the sentences work as you speak: [aliases](https://www.home-assistant.io/voice_control/aliases/).
-- **A custom wake word**: [Create your own wake word](https://www.home-assistant.io/voice_control/create_wake_word/).
+- **Your own wake word**: the models trained for the hub also work on ESPHome satellites. See [your own wake words](optional-wake-words.md#use-the-same-files-on-other-satellites).
 
 ## References
 

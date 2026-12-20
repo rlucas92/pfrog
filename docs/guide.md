@@ -13,6 +13,7 @@ flowchart LR
     S2 --> S6["6. Second-room satellite<br/>(later)"]
     S6 -.- R1["Optional: Rabbit R1<br/>as the satellite"]
     S1 -.- RA["Optional: remote access<br/>with Tailscale"]
+    S2 -.- WW["Optional: your own<br/>wake words"]
 ```
 
 Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as their parts arrive. Voice commands for the lights and the frame work once both step 2 and the matching step are done.
@@ -27,8 +28,9 @@ Step 1 comes first. After that, steps 2, 3 and 4 can be done in any order, as th
 | 4. Light control | AtomS3 Lite (ordered), spare USB-C charger; M5Stack Unit IR (U002) only if the remote doesn't match a built-in layout and its codes can't be found online | Remote test and key count now; the rest when the AtomS3 arrives |
 | 5. Free-form voice | Nothing new | After step 2 |
 | 6. Satellite | Hardware still to be chosen: see the page's Choices and alternatives. Plan so far: ReSpeaker Lite with XIAO, case, supply, aux cable | Later; not bought |
-| Optional: Rabbit R1 | A Rabbit R1 you already have | The R1 is flashed to Android 16 (CipherOS). The satellite setup with Ava comes after step 2, and can stand in for step 6's hardware |
+| Optional: Rabbit R1 | A Rabbit R1 you already have | The R1 is flashed to Android 16 (CipherOS) and works as a push-to-talk voice remote, with a page of lights and switches for each room. The satellite setup with Ava is still to try, and can stand in for step 6's hardware |
 | Optional: remote access | Nothing to buy. A free Tailscale account | After step 1 |
+| Optional: your own wake words | Nothing to buy. A Mac with Apple Silicon to train on | After step 2 |
 
 ## The steps
 
@@ -46,7 +48,7 @@ Add the OHF-Voice app repository, install Speech-to-Phrase and Piper, and test c
 
 ### 3. Set up the frame
 
-Add the community BLOOMIN8 Pull integration through the Marketplace (formerly HACS), list the frame by its device ID in `configuration.yaml`, fill a folder with a few prepared pictures, then point the frame at the hub and set its wake schedule. Once that works, assign a Google Photos album: the hub takes the album's next picture before each wake and edits it for the frame with a script from this repo. Then add the slideshow's settings, album switching by voice, a command that sends the current picture to your phone, and a pause for when nobody is home. You finish with the frame changing pictures on its own, and its battery level showing in Home Assistant.
+Turn off the frame's check-ins, then test by hand that it plays a gallery of pictures by itself while asleep. Add BLOOMIN8's integration through the Marketplace (formerly HACS) and test waking the frame over Bluetooth. Then assign a Google Photos album: a refill script takes a batch of pictures from it, edits each one with a script from this repo, wakes the frame once and uploads them. Two settings hold how often the picture changes and how many pictures the frame keeps. You finish with the frame changing pictures on its own, asleep nearly all the time, "Penguin Frog, next picture" working by voice, and a way to measure the battery. See also [Frame battery](frame-battery.md).
 
 [Detailed steps](steps/3-frame.md)
 
@@ -70,7 +72,7 @@ Choose the hardware first: a Rabbit R1 you already have, Home Assistant Voice Pr
 
 ## Optional: uses for the Rabbit R1
 
-A spare Rabbit R1, flashed to plain Android, can serve as the second-room voice satellite, a small dashboard, or a hand-held voice remote. As a satellite it can replace the hardware in step 6, so try it before ordering anything. Rabbit allows the unlock through its developer mode, and the page lists the steps that put Android 16 (CipherOS) on the owner's R1. Flashing wipes the R1 and ends its warranty, so take the page's full backup first.
+A spare Rabbit R1, flashed to plain Android, can serve as a push-to-talk voice remote, the second-room voice satellite, or a small dashboard. The push-to-talk remote runs on the owner's R1: hold the side button, speak, and Penguin Frog answers. Its scroll wheel flips to a page for each room, where a press turns the lights and switches on and off. As a satellite it can replace the hardware in step 6, so try it before ordering anything. Rabbit allows the unlock through its developer mode, and the page lists the steps that put Android 16 (CipherOS) on the owner's R1. Flashing wipes the R1 and ends its warranty, so take the page's full backup first.
 
 [Detailed steps](steps/optional-rabbit-r1.md)
 
@@ -79,6 +81,12 @@ A spare Rabbit R1, flashed to plain Android, can serve as the second-room voice 
 After step 1 the hub only answers at home. This page puts the hub and your phone on Tailscale, a free VPN that links your own devices, so you can open Home Assistant from anywhere at an HTTPS address that nobody else can reach. Your router needs no open port. The page also says why NordVPN and Home Assistant Link weren't used.
 
 [Detailed steps](steps/optional-remote-access.md)
+
+## Optional: your own wake words
+
+After step 2 the hub wakes to "Okay Nabu". This page trains two new wake words on your Mac, "Mr Bones" and "Penguin Frog", copies them to the hub, and tunes them so they wake when you call and not when the TV is on. The satellite app holds two wake words, so using both names replaces "Okay Nabu".
+
+[Detailed steps](steps/optional-wake-words.md)
 
 ## Habits that help
 

@@ -65,7 +65,7 @@ Other fallback projects exist (mitrokun/asr_proxy, and a merged "stt-fallback" p
 3. Test it alone: make a second assistant under **Settings > Voice assistants** that uses the Whisper app for speech-to-text, then type or speak a few commands and note how long it takes on the Pi 5. Note the time here: `____ s`. Try a shopping list item, a named timer and a few fixed commands.
 4. Choose, in this order of preference:
    - **A. One engine:** if it is fast and accurate enough, set it as speech-to-text on the main assistant and skip option C.
-   - **B. Two assistants:** give each assistant its own wake word: open the satellite's device page and use the **Wake Word** selects, or set `wake_word` and `wake_word_2` in the Assist Satellite app. See [Wake word](../home-assistant-quickstart.md#wake-word).
+   - **B. Two assistants:** give each assistant its own wake word: open the satellite's device page and use the **Wake Word** selects, or set `wake_word` and `wake_word_2` in the Assist Satellite app before you have saved a choice there. See [Wake word](../home-assistant-quickstart.md#wake-word). There are only two slots, so if you use [your own wake words](optional-wake-words.md), give each name one engine.
    - **C. Fallback gateway:**
      1. Add `https://github.com/seb5594/Home-Assistant-Apps` as an app repository (**Settings > Apps > Install app**, **Menu**, **Repositories**, **Add**).
      2. Install and start **Assist AI Router**, open its web interface, and enable the **Speech input** page.

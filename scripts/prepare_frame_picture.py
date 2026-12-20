@@ -26,8 +26,8 @@ def prepare(src, dst, size=(1200, 1600), saturation=1.0, contrast=1.0, gamma=1.0
         picture = ImageEnhance.Color(picture).enhance(saturation)
     if contrast != 1.0:
         picture = ImageEnhance.Contrast(picture).enhance(contrast)
-    # BLOOMIN8 Pull serves any .jpg in the folder, so write under another name
-    # and rename: the frame never gets a half-written file.
+    # Write under another name and rename, so an upload that starts while
+    # this is running never sends the frame a half-written file.
     part = dst + ".part"
     picture.save(part, "JPEG", quality=90, progressive=False)
     os.replace(part, dst)

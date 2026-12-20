@@ -4,7 +4,7 @@ Guidance for Claude when working in this repository.
 
 ## What this repo is
 
-pfrog (Penguin Frog) is a home hub: a Raspberry Pi 5 running Home Assistant OS that answers local voice commands, serves pictures to a battery-powered BLOOMIN8 13.3" color e-ink frame, and switches IR-controlled lights through an ESPHome board. Voice and light control stay on the home network; the frame's pictures come from a Google Photos album.
+pfrog (Penguin Frog) is a home hub: a Raspberry Pi 5 running Home Assistant OS that answers local voice commands, keeps a battery-powered BLOOMIN8 13.3" color e-ink frame supplied with pictures, and switches IR-controlled lights through an ESPHome board. Voice and light control stay on the home network; the frame's pictures come from a Google Photos album.
 
 This is the main repository for everything related to the project: the documentation, and any custom code or plugins the project needs (for example a Home Assistant integration, an ESPHome device configuration, or a script that prepares pictures for the frame).
 
@@ -23,15 +23,18 @@ When the owner asks for names, sample phrases, spoken replies or other examples,
 | `README.md` | Short overview and the repo layout |
 | `docs/design.md` | Components, decisions, dropped options, open questions. Carries a "Last updated" date |
 | `docs/guide.md` | The build steps in brief, and the "Where things stand" table |
+| `docs/frame-battery.md` | What is known about the frame's battery, and the tests that measure it. Step 3's battery rules come from it |
 | `docs/home-assistant-quickstart.md` | Home Assistant concepts the steps rely on, and where to change voice settings. Carries the date and version it was checked against |
 | `docs/steps/` | One detailed page per step (`1-hub.md` to `6-satellite.md`), plus `optional-*.md` pages |
 | `archive/` | The parts list for the first, dropped design. Leave it as it is |
 | `.claude/skills/idea/` | The `/idea <text>` command, which saves an idea as a GitHub issue labelled `enhancement`, then has a background agent research it and comment on the issue |
 | `.claude/skills/todo/` | The `/todo <text or issue number>` command, which saves a task as a GitHub issue labelled `todo`, or turns an idea issue into one, then has a background agent add the steps to the issue |
-| `scripts/` | Standalone scripts for the hub, with a `README.md`. So far `prepare_frame_picture.py`, which step 3 uses to edit pictures for the frame. Check it with `--self-test` (needs Pillow) |
+| `scripts/` | Standalone scripts for the hub, with a `README.md`. So far `prepare_frame_picture.py`, which step 3 uses to edit pictures for the frame's gallery. Check it with `--self-test` (needs Pillow) |
 | Other code directories | None yet. See [Code and plugins](#code-and-plugins) |
 
 The parts list is a Claude Sheet: https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq. The repo links to it and keeps no copy, so don't add a parts file here.
+
+The Rabbit R1's launcher is its own repository, a fork of a community project: https://github.com/rlucas92/rabbit-r1-launcher (branch `penguin-frog`). It holds the Penguin Frog push-to-talk page and the Rooms pages for lights and switches. `docs/steps/optional-rabbit-r1.md` links to it, and no copy is kept here.
 
 `.gitignore` is GitHub's Python template. It ignores directories named `parts/`, `lib/`, `build/`, `dist/` and `downloads/`, among others, so don't put docs or code in directories with those names.
 
@@ -87,25 +90,26 @@ Follow the existing pages:
 ## Accuracy
 
 - Check hardware and software claims against primary sources (vendor pages, project READMEs) before writing them, and link the source in the "Spec / docs" column or under References.
-- Several pieces are community or early-stage software (BLOOMIN8 Pull, the Assist Satellite app, ESPHome's infrared component, the speech fallback gateway, Ava, CipherOS, mtkclient, R1 Escape, the Tailscale app). Say so, and point to the project's README for current settings.
+- Several pieces are community or early-stage software (BLOOMIN8's Home Assistant integration, Album Slideshow, the Assist Satellite app, ESPHome's infrared component, the speech fallback gateway, Ava, CipherOS, mtkclient, R1 Escape, the R1 launcher and its fork, the Tailscale app, the WakeWord Trainer). Say so, and point to the project's README for current settings.
 - Home Assistant and its apps change every month. When a page names a menu path, a default or a version, check it against the current docs and update the page's `**Checked:**` line.
 - If something can't be confirmed, record it under Open questions in `docs/design.md`. Don't guess.
-- The frame's picture size is a known open question. BLOOMIN8 lists the panel as 1200 x 1600, and its pull API document says to store pictures at that size in portrait pixels. The BLOOMIN8 Pull README gives no size since version 0.2.0 (an earlier version asked for 1600 x 1200). Don't state the size as settled until it has been tested on the frame.
+- The frame's picture size is a known open question. BLOOMIN8 lists the panel as 1200 x 1600, the frame's device info reports that size, and its pull API document says to store pictures at that size in portrait pixels. The vendor's integration sends 1200 x 1600 for a portrait frame (read from its code). Don't state the size as settled until it has been tested on the frame.
 - Whether a part is bought, ordered or not bought comes from the owner. Don't change a status unless told.
 
 ## Secrets
 
 This repository is public. Never commit real tokens, passwords, Wi-Fi details or home network addresses. Use placeholders such as `<hub address>` and `<your token>`, and `!secret` in Home Assistant and ESPHome YAML. Never commit a `secrets.yaml`, and keep secrets out of code, example configurations and test data.
 
-### Variables in `curl` commands
+### Variables in shell commands
 
-Write `curl` commands so the reader can paste them unchanged and the page can still be committed:
+Write `sh` blocks so the reader can paste them unchanged and the page can still be committed:
 
-- Use shell variables for addresses, tokens and IDs, never a real value or a `<placeholder>` inside the command: `curl "http://$FRAME_ADDRESS/deviceInfo"`.
-- Reuse the names the pages already have: `HUB_ADDRESS`, `FRAME_ADDRESS`, `DEVICE_ID`, `PULL_TOKEN`. Name a new one for the thing it holds, in capitals.
-- Put a callout (`> [!IMPORTANT]`) before the first command that needs them, showing how to set each one: `HUB_ADDRESS='<hub address>'`. Set a token with `read -rs PULL_TOKEN` in a block of its own, so it stays out of the shell history. Where a later section uses them again, link back to the callout. Keep callouts out of numbered lists: GitHub doesn't render them there.
-- Use double quotes around anything that holds a variable. Single quotes stop the shell from filling it in, so escape the inner quotes in a JSON body: `-d "{\"token\": \"$PULL_TOKEN\"}"`.
+- Use exported shell variables for addresses, tokens and IDs, never a real value or a `<placeholder>` inside the command: `curl -sS "http://${BLOOMIN8_FRAME_HOST}/deviceInfo"`.
+- Reuse the names the pages already have: `HA_HUB_HOST`, `HA_ADMIN_TOKEN`, `BLOOMIN8_FRAME_HOST`. Name a new one for the thing it holds, in capitals, prefixed with what it belongs to.
+- List a page's variables once, in a `### Shell variables` section under **What you need**: one `export NAME="<placeholder>"` block, then a table with columns `Variable | Holds`. Link back to it from the steps that need it.
+- Use double quotes around anything that holds a variable. Single quotes stop the shell from filling it in, so escape the inner quotes in a JSON body: `-d "{\"token\": \"${HA_ADMIN_TOKEN}\"}"`.
 - Keep commands working in both bash and zsh, on macOS and Linux. Leave `#` comments out of them: zsh, the macOS default, doesn't accept them when pasted.
+- YAML can't read shell variables, so YAML blocks keep `<frame address>` style placeholders.
 - Don't ask the reader to write a real value into a page ("Note it here").
 
 ## Issues
