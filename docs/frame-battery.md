@@ -23,7 +23,7 @@
 | Next wake | December 22, about 15:46, reported by the frame | This matches the 3-day sleep setting, not a schedule from the hub |
 | BLOOMIN8 Pull | No battery value, no last check-in | The frame never asked the hub for a picture. Step 3 no longer uses BLOOMIN8 Pull |
 | BLOOMIN8 remote push | Off | The "Interval: 10m" in the vendor's token email was not waking the frame |
-| Bluetooth wake | The only attempt in the log, at 15:03, reported a failure: "not found in HA Bluetooth cache or not connectable". The frame came online five seconds later | It isn't clear what woke the frame. [Step 3, section 5](steps/3-frame.md#5-test-the-bluetooth-wake) tests the wake before anything relies on it |
+| Bluetooth wake | The only attempt in the log, at 15:03, reported a failure: "not found in HA Bluetooth cache or not connectable". The frame came online five seconds later | Explained later that day: the Bluetooth address was saved without colons, so the hub never found the frame and sent nothing. Something else woke it. With the address corrected the wake works, and the frame answers in about 8 seconds. See [step 3, section 5](steps/3-frame.md#5-test-the-bluetooth-wake) |
 
 ## Battery readings so far
 
@@ -39,7 +39,7 @@ The frame was charged once that day. A 10,000 mAh battery can't realistically ga
 Two limits affect every test:
 
 - **The reading is a whole percent.** One percent is about 100 mAh, probably far more than one refresh uses. So repeat an action many times and divide.
-- **The battery sensor doesn't update by itself.** The vendor's integration doesn't poll. `sensor.frame_battery` changes only when something reads the frame while it's awake. A steady value may just be an old one. In step 3, the refill and "next picture" both read the frame before it sleeps, so those are the moments it updates.
+- **The battery sensor doesn't update by itself.** The vendor's integration doesn't poll. `sensor.living_room_bloomin8_e_ink_canvas_battery` changes only when something reads the frame while it's awake. A steady value may just be an old one. In step 3, the refill and "next picture" both read the frame before it sleeps, so those are the moments it updates.
 
 ## Battery life so far: only the vendor's claim
 
@@ -53,7 +53,7 @@ Step 3 is built so that the hub wakes the frame as little as possible. Its [batt
 
 | What used to cost | What step 3 does now |
 | --- | --- |
-| A Wi-Fi check-in for every picture | The frame keeps a gallery and changes pictures itself |
+| A Wi-Fi check-in for every picture | The frame keeps a gallery and changes pictures itself. It still joins Wi-Fi at each change (seen on 19 Dec 2026), but asks the hub for nothing |
 | Up to 2 minutes awake after every wake | Every exchange ends with sleep, and the max idle time is cut to 1 minute |
 | Waking the frame from the app to look at it | The battery is read during wakes that happen anyway |
 | Anything on the hub waking the frame | Only the refill and "next picture" do. Auto wake is off |
@@ -90,9 +90,9 @@ Stay near the frame for the first few refreshes, to check that the screen really
 
 1. Finish step 3 up to the refill, so the frame is playing its gallery at your rate.
 2. Leave it for at least two refills, with no app use. At the starting values that is about a month.
-3. Read the history of `sensor.frame_battery`. Each refill adds one reading, taken off the charger.
+3. Read the history of `sensor.living_room_bloomin8_e_ink_canvas_battery`. Each refill adds one reading, taken off the charger.
 
-This includes what the awake tests miss: starting up from sleep and, if the frame joins Wi-Fi at each change, that too. Step 3, section 3 tells you whether it does.
+This includes what the awake tests miss: starting up from sleep, and the Wi-Fi join at each change. Step 3's test on 19 Dec 2026 showed the frame does join Wi-Fi each time it changes the picture.
 
 **Cost per day** = drop between two refills ÷ days between them
 
@@ -107,8 +107,8 @@ Run the slideshow at two different rates for the same number of days. The differ
 ## Open questions
 
 - Does the frame report 100% whenever it's charging?
-- Can the hub wake the frame over Bluetooth reliably?
-- Does the frame join Wi-Fi each time it changes the picture by itself?
+- Does the hub's Bluetooth wake keep working over weeks? It worked twice in a row on 19 Dec 2026.
+- How long does the frame stay on Wi-Fi each time it changes the picture by itself? It does join. One change timed with `ping` on 19 Dec 2026 took about 40 seconds, with the max idle time at 2 minutes. Is that the same every time?
 - How much does one refill of 30 pictures cost?
 
 ## References

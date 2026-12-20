@@ -10,7 +10,7 @@ It was written from the documentation and checked against the Home Assistant 202
 
 Home Assistant is an event-driven application built around three pieces:
 
-- **A state machine.** A key-value store with one record per entity: `sensor.frame_battery` is `87`, `light.living_room_lights` is `on`.
+- **A state machine.** A key-value store with one record per entity: `sensor.living_room_bloomin8_e_ink_canvas_battery` is `87`, `light.living_room_lights` is `on`.
 - **Actions.** Named procedures you can call, such as `light.turn_on`. Think of them as the write API.
 - **An event bus.** Every state change fires an event. Automations subscribe to those events.
 
@@ -60,10 +60,10 @@ flowchart LR
 
 Yes, entities are the central idea. Almost everything you see or control is one, and the rest of the system is built on them.
 
-- **The ID has two parts:** `domain.object_id`. In `sensor.frame_battery`, `sensor` is the domain (the entity type) and `frame_battery` is the object ID. Renaming an entity in the interface doesn't change its ID.
+- **The ID has two parts:** `domain.object_id`. In `sensor.living_room_bloomin8_e_ink_canvas_battery`, `sensor` is the domain (the entity type) and `frame_battery` is the object ID. Renaming an entity in the interface doesn't change its ID.
 - **The domain decides what you can do with it.** A `sensor` is read-only. A `light` accepts `light.turn_on`. A `button` accepts `button.press`, and its state is the time it was last pressed. A `switch` accepts `switch.turn_on` and `switch.turn_off`.
 - **The state is always text**, even when it looks like a number. Extra data lives in attributes.
-- **An integration creates entities for you.** One device usually brings several. A frame named `Frame` in step 3 brings `sensor.frame_battery`, `button.frame_wake_bluetooth`, `select.frame_max_idle_time` and more.
+- **An integration creates entities for you.** One device usually brings several. A frame named `Frame` in step 3 brings `sensor.living_room_bloomin8_e_ink_canvas_battery`, `button.living_room_bloomin8_e_ink_canvas_wake_bluetooth`, `select.living_room_bloomin8_e_ink_canvas_max_idle_time` and more.
 - **Entities can be disabled.** Many integrations create some entities switched off. If your CPU and fan sensors came from [System Monitor](https://www.home-assistant.io/integrations/systemmonitor/), that is why you had to enable them: its docs say all its entities are disabled by default. They list "Processor temperature", "Processor use" and "Fan speed".
 
 To browse them, go to **Settings > Devices & services > Entities**. To see the raw state and attributes of any entity, go to **Settings > Tools > States**.
@@ -219,7 +219,7 @@ triggers:
 actions:
   - action: bloomin8_eink_canvas.show_next
     target:
-      entity_id: media_player.frame_media_player
+      entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
   - set_conversation_response: "Here comes the next one"
 ```
 
