@@ -100,6 +100,18 @@ Follow the existing pages:
 
 This repository is public. Never commit real tokens, passwords, Wi-Fi details or home network addresses. Use placeholders such as `<hub address>` and `<your token>`, and `!secret` in Home Assistant and ESPHome YAML. Never commit a `secrets.yaml`, and keep secrets out of code, example configurations and test data.
 
+### Variables in shell commands
+
+Write `sh` blocks so the reader can paste them unchanged and the page can still be committed:
+
+- Use exported shell variables for addresses, tokens and IDs, never a real value or a `<placeholder>` inside the command: `curl -sS "http://${BLOOMIN8_FRAME_HOST}/deviceInfo"`.
+- Reuse the names the pages already have: `HA_HUB_HOST`, `HA_ADMIN_TOKEN`, `BLOOMIN8_FRAME_HOST`. Name a new one for the thing it holds, in capitals, prefixed with what it belongs to.
+- List a page's variables once, in a `### Shell variables` section under **What you need**: one `export NAME="<placeholder>"` block, then a table with columns `Variable | Holds`. Link back to it from the steps that need it.
+- Use double quotes around anything that holds a variable. Single quotes stop the shell from filling it in, so escape the inner quotes in a JSON body: `-d "{\"token\": \"${HA_ADMIN_TOKEN}\"}"`.
+- Keep commands working in both bash and zsh, on macOS and Linux. Leave `#` comments out of them: zsh, the macOS default, doesn't accept them when pasted.
+- YAML can't read shell variables, so YAML blocks keep `<frame address>` style placeholders.
+- Don't ask the reader to write a real value into a page ("Note it here").
+
 ## Issues
 
 Every issue gets one of these labels:
