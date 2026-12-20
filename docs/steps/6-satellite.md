@@ -96,7 +96,7 @@ These are for the ReSpeaker Lite with XIAO build. The ESPHome part is community 
 - **Let the house ask you a question** or start a conversation on a satellite with `assist_satellite.ask_question` and `start_conversation`: same page.
 - **Room-aware commands**: say "turn on the lights" and let the satellite's area decide which room. See [built-in sentences](https://www.home-assistant.io/voice_control/builtin_sentences/).
 - **Nicknames for rooms and devices** so the sentences work as you speak: [aliases](https://www.home-assistant.io/voice_control/aliases/).
-- **A custom wake word**: [Create your own wake word](https://www.home-assistant.io/voice_control/create_wake_word/).
+- **Your own wake word**: the models trained for the hub also work on ESPHome satellites. See [your own wake words](optional-wake-words.md#use-the-same-files-on-other-satellites).
 
 ## References
 
