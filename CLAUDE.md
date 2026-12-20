@@ -29,6 +29,7 @@ When the owner asks for names, sample phrases, spoken replies or other examples,
 | `archive/` | The parts list for the first, dropped design. Leave it as it is |
 | `.claude/skills/idea/` | The `/idea <text>` command, which saves an idea as a GitHub issue labelled `enhancement`, then has a background agent research it and comment on the issue |
 | `.claude/skills/todo/` | The `/todo <text or issue number>` command, which saves a task as a GitHub issue labelled `todo`, or turns an idea issue into one, then has a background agent add the steps to the issue |
+| `.claude/skills/home-assistant/` | How Claude works on the live hub through its REST and WebSocket APIs (lights, devices, dashboards, automations, voice checks), with two helpers, `ha.sh` and `ws.mjs`. They read `HA_HUB_HOST` and `HA_ADMIN_TOKEN` from the shell |
 | `scripts/` | Standalone scripts for the hub, with a `README.md`. So far `prepare_frame_picture.py`, which step 3 uses to edit pictures for the frame's gallery. Check it with `--self-test` (needs Pillow) |
 | Other code directories | None yet. See [Code and plugins](#code-and-plugins) |
 
