@@ -34,6 +34,8 @@ When the owner asks for names, sample phrases, spoken replies or other examples,
 
 The parts list is a Claude Sheet: https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq. The repo links to it and keeps no copy, so don't add a parts file here.
 
+The Rabbit R1's launcher is its own repository, a fork of a community project: https://github.com/rlucas92/rabbit-r1-launcher (branch `penguin-frog`). It holds the Penguin Frog push-to-talk page and the Rooms pages for lights and switches. `docs/steps/optional-rabbit-r1.md` links to it, and no copy is kept here.
+
 `.gitignore` is GitHub's Python template. It ignores directories named `parts/`, `lib/`, `build/`, `dist/` and `downloads/`, among others, so don't put docs or code in directories with those names.
 
 ## Code and plugins
@@ -88,7 +90,7 @@ Follow the existing pages:
 ## Accuracy
 
 - Check hardware and software claims against primary sources (vendor pages, project READMEs) before writing them, and link the source in the "Spec / docs" column or under References.
-- Several pieces are community or early-stage software (BLOOMIN8's Home Assistant integration, Album Slideshow, the Assist Satellite app, ESPHome's infrared component, the speech fallback gateway, Ava, CipherOS, mtkclient, R1 Escape, the Tailscale app, the WakeWord Trainer). Say so, and point to the project's README for current settings.
+- Several pieces are community or early-stage software (BLOOMIN8's Home Assistant integration, Album Slideshow, the Assist Satellite app, ESPHome's infrared component, the speech fallback gateway, Ava, CipherOS, mtkclient, R1 Escape, the R1 launcher and its fork, the Tailscale app, the WakeWord Trainer). Say so, and point to the project's README for current settings.
 - Home Assistant and its apps change every month. When a page names a menu path, a default or a version, check it against the current docs and update the page's `**Checked:**` line.
 - If something can't be confirmed, record it under Open questions in `docs/design.md`. Don't guess.
 - The frame's picture size is a known open question. BLOOMIN8 lists the panel as 1200 x 1600, the frame's device info reports that size, and its pull API document says to store pictures at that size in portrait pixels. The vendor's integration sends 1200 x 1600 for a portrait frame (read from its code). Don't state the size as settled until it has been tested on the frame.

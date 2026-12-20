@@ -1,6 +1,6 @@
 # E-ink frame and voice hub: design
 
-Last updated 19 Dec 2026, after the frame was redone around battery life: a gallery of pictures kept on the frame and refilled by the hub, in place of scheduled pull, and after the wake words were planned. The frame's own slideshow and the hub's Bluetooth wake were tested the same day, and both work. The last review of every page against the current Home Assistant (2026.12) and ESPHome (2026.12.1) docs was on 18 Dec 2026. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (a Claude Sheet).
+Last updated 19 Dec 2026, after the frame was redone around battery life: a gallery of pictures kept on the frame and refilled by the hub, in place of scheduled pull, after the wake words were planned, and after the Rabbit R1 was set up as a push-to-talk voice remote with room pages. The last review of every page against the current Home Assistant (2026.12) and ESPHome (2026.12.1) docs was on 18 Dec 2026. To build it, follow the [build guide](guide.md). Parts and prices are in [the parts list](https://claude.ai/artifact/Y6HkNDKBNvvYfmLJw9EoDq) (a Claude Sheet).
 
 A Raspberry Pi 5 hub runs Home Assistant. It answers voice commands spoken at the hub, controls the lights by infrared, and keeps a battery-powered BLOOMIN8 e-ink frame supplied with pictures: every couple of weeks it takes a batch from a Google Photos album, edits them, wakes the frame over Bluetooth and uploads them. The frame keeps them in a gallery and changes the picture by itself, so it stays asleep nearly all the time. Voice and light control stay on the home network, with no cloud service. The one exception is the frame's pictures: they come from a Google Photos album, which the hub fetches over the internet. Opening Home Assistant from outside the home is optional, and goes through Tailscale.
 
@@ -101,6 +101,7 @@ flowchart LR
 | Frame | BLOOMIN8 stock firmware | Keeps the gallery, plays it as a slideshow on its own timer, and answers the hub while awake |
 | Hub | [LED Infrared](https://www.home-assistant.io/integrations/led_infrared/) (if the remote matches) | Makes a light from a common LED remote layout and sends its commands through the AtomS3 Lite |
 | Lights | ESPHome on the AtomS3 Lite | Sends IR codes when Home Assistant asks |
+| Rabbit R1 (optional) | [Launcher fork](https://github.com/rlucas92/rabbit-r1-launcher/tree/penguin-frog) with the Penguin Frog and Rooms pages (community launcher, one author; its own repository) | Push-to-talk: sends speech to the hub's Assist pipeline while the side button is held, and plays the reply. Rooms: a page for each area, with a tile to turn each light and switch on and off |
 
 ## Options considered and dropped
 
@@ -148,7 +149,7 @@ flowchart LR
 - [ ] **Training the wake words:** how long a run takes on the Mac and how much disk space it needs. The trainer gives neither ([your own wake words](steps/optional-wake-words.md)).
 - [ ] **Wake words in the room:** how often "Mr Bones" and "Penguin Frog" are missed, and how often they wake by mistake. "Mr Bones" is the bigger risk, because "mister" is an ordinary word.
 - [ ] **Satellite hardware:** Rabbit R1, Home Assistant Voice Preview Edition, or the ReSpeaker Lite with XIAO build (step 6). Nothing is bought yet.
-- [ ] **Rabbit R1 as a satellite:** the R1 was flashed to CipherOS 7.0 (Android 16) on 19 Dec 2026 and works. Still to test: Ava on it, how well its mic hears across a room, and whether the side button works (other owners report it doesn't on this build).
+- [ ] **Rabbit R1 as a satellite:** the R1 was flashed to CipherOS 7.0 (Android 16) on 19 Dec 2026. It works as a push-to-talk voice remote, with the side button, through a [launcher fork](https://github.com/rlucas92/rabbit-r1-launcher/tree/penguin-frog). Its room pages turn lights and switches on and off, and set a light's brightness, warmth and colour. Still to test: Ava on it, for a wake word, and how well its mic hears across a room.
 - [ ] **Rabbit R1, the way back:** restoring rabbitOS from the mtkclient backup has not been tried, and neither has Rabbit's web Flash Tool. It is not known whether Rabbit's services accept the R1 again after a restore.
 - [ ] **Hub and satellite both hearing the wake word:** the Home Assistant docs don't say what happens, and no fix is documented. Test it once there are two.
 - [ ] **Remote access on this hub:** untested. Does the plain `http://<hub tailnet name>` address load with the Tailscale app's default settings, and does Tailscale Serve work with Home Assistant on port 80? The app's documentation doesn't say which port Serve forwards to ([remote access page](steps/optional-remote-access.md)).
