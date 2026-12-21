@@ -6,7 +6,7 @@
 
 **Needs:** the hub from step 1. Step 2 for the voice commands. The Home Assistant app on your phone for sections 14 and 15.
 
-**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. Section 13 was built on the owner's hub on 20 Dec 2026 (Home Assistant 2026.12.2): the camera, the sensor, the automation and the dashboard are read from it. The requests behind "previous picture" and section 12's test were sent to the frame by hand the same day. The refill in section 8 was run on the owner's hub and frame on 20 Dec 2026 as written, with the `originals` folder and the color settings: the frame reported `001.jpg` afterwards, and that file matched the hub's copy. The scripts **Frame: previous picture** and **Frame: test the picture settings** have not been run. The other steps have not been run on the frame or the hub as written. Sections 14 and 15 were checked on 20 Dec 2026 against the Home Assistant app's docs (notifications, attachments, sharing), the Folder Watcher docs, Home Assistant's code for the media upload and for shell commands (dev branch), the HTTP Shortcuts docs and Apple's Shortcuts User Guide. On the owner's hub (2026.12.3) and frame that day: section 14's script and automation were created, the script was run, and its sentences matched in Assist's sentence test. Section 15 was run as written, with a picture uploaded from a computer by the command in its item 7: the frame woke, the picture took slot `002` after `001.jpg`, and the frame reported `002.jpg` in the `album` gallery afterwards. A file that could not be read and a `.gif` were both refused as that section says. Not run: the shortcut on a phone, the upload from the Home Assistant app's media browser, and the iPhone steps. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
+**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. Section 13 was built on the owner's hub on 20 Dec 2026 (Home Assistant 2026.12.2): the camera, the sensor, the automation and the dashboard are read from it. The requests behind "previous picture" and section 12's test were sent to the frame by hand the same day. The refill in section 8 was run on the owner's hub and frame on 20 Dec 2026 as written, with the `originals` folder and the color settings: the frame reported `001.jpg` afterwards, and that file matched the hub's copy. The scripts **Frame: previous picture**, **Frame: back to the album** and **Frame: test the picture settings** have not been run. The other steps have not been run on the frame or the hub as written. Sections 14 and 15 were checked on 20 Dec 2026 against the Home Assistant app's docs (notifications, attachments, sharing), the Folder Watcher docs, Home Assistant's code for the media upload and for shell commands (dev branch), the HTTP Shortcuts docs and Apple's Shortcuts User Guide. On the owner's hub (2026.12.3) and frame that day: section 14's script and automation were created, the script was run, and its sentences matched in Assist's sentence test. Section 15 was run as written, with a picture uploaded from a computer by the command in its item 7: the frame woke, the picture took slot `002` after `001.jpg`, and the frame reported `002.jpg` in the `album` gallery afterwards. A file that could not be read and a `.gif` were both refused as that section says. Not run: the shortcut on a phone, the upload from the Home Assistant app's media browser, and the iPhone steps. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
 
 ## Battery rules
 
@@ -18,7 +18,7 @@ Everything on this page follows these. They come from the vendor's docs and from
 | One wake per refill | The hub prepares every picture while the frame is asleep, then uploads them back to back |
 | Every exchange ends with sleep | Left alone, the frame stays on Wi-Fi until its max idle time runs out |
 | A short max idle time | It limits the cost of a wake that nothing ends. The frame's own picture changes don't seem to wait for it: one timed change kept the frame on Wi-Fi for about 40 seconds |
-| Only this page's scripts wake the frame | The refill, and the things you ask for: next or previous picture, a test of the color settings, a new change rate, a picture sent from your phone. The integration's auto wake stays off, so nothing else can |
+| Only this page's scripts wake the frame | The refill, and the things you ask for: next or previous picture, back to the album, a test of the color settings, a new change rate, a picture sent from your phone. The integration's auto wake stays off, so nothing else can |
 | The battery is read during wakes that happen anyway | A reading needs the frame awake, so never wake it just to look |
 | Stay out of the BLOOMIN8 app | Opening the frame there wakes it |
 
@@ -115,7 +115,7 @@ What wakes the frame, and how often:
 | --- | --- | --- |
 | The frame's own picture change | **Frame changes per day**, 2 to start | You choose the number. Each change is one screen refresh |
 | A refill | Every gallery size ÷ changes per day days: 15 days to start | Pictures are prepared first, and the wake ends with sleep |
-| "Next picture", "previous picture" and a test of the color settings | When you ask | One wake, ended by sleep about 45 seconds later |
+| "Next picture", "previous picture", "back to the album" and a test of the color settings | When you ask | One wake, ended by sleep about 45 seconds later |
 | A picture from your phone | When you share one | One wake for each picture, ended by sleep about 45 seconds later |
 | "Send me the frame picture" | When you ask | It never wakes the frame. The hub sends its own copy |
 | A new change rate | When you change the setting | One wake |
@@ -718,6 +718,36 @@ frame_previous_picture:
 
 On the owner's frame, the same `/show` request sent by hand on 20 Dec 2026 put `003.jpg` on the screen while the frame was showing `004.jpg`, and the frame stayed in gallery mode. The vendor's page only says `image` is a "path to an image to display immediately". Not confirmed: that the slideshow carries on from that picture, and that the script runs as written. Before `001.jpg` the script goes to the last picture.
 
+**Back to the album.** A picture sent from the BLOOMIN8 app takes the frame off the album: see [section 13](#13-a-dashboard-for-the-frame). This script brings it back in one wake. It asks for the album picture the hub last knew the frame was on, with `rest_command.frame_show_picture`, and the slideshow carries on from there. Add it to `scripts.yaml`:
+
+```yaml
+frame_back_to_album:
+  alias: "Frame: back to the album"
+  mode: single
+  icon: mdi:image-album
+  sequence:
+    - action: script.frame_wake
+      response_variable: wake
+    - if: "{{ not wake.awake }}"
+      then:
+        - stop: "The frame did not wake"
+          error: true
+    - action: rest_command.frame_show_picture
+      data:
+        name: >-
+          {% set last = (state_attr('camera.frame_current_picture', 'file_path') or '').split('/') | last %}
+          {{ last if last is match('^\d{3}\.jpg$') else '001.jpg' }}
+    - delay: "00:00:45"
+    - action: bloomin8_eink_canvas.refresh_device_info
+      target:
+        entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+    - action: bloomin8_eink_canvas.sleep
+      target:
+        entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+```
+
+The camera from section 13 keeps pointing at the last album picture while the frame is off the album, so that is the picture the frame returns to. Without that camera, the script asks for `001.jpg`. The request is the one that brought the owner's frame back when it was sent by hand on 20 Dec 2026. The script was created on the owner's hub and has not been run.
+
 ### 11. Measure the battery
 
 The page removes the wakes it can. What is left has to be measured, because the vendor gives no figures.
@@ -807,7 +837,7 @@ On the owner's frame the same three requests were sent by hand on 20 Dec 2026, w
 
 ### 13. A dashboard for the frame
 
-The dashboard shows the picture on the frame, buttons for wake, previous and next, a link to every picture in the gallery, a button that sends the picture to your phone (section 14), when the picture next changes, the schedule and color settings, and the frame's battery and log as of the last read. Nothing on it asks the frame for anything, so opening it costs no battery. Only the buttons and a new **Frame changes per day** wake the frame.
+The dashboard shows the picture on the frame, buttons for wake, previous and next, a link to every picture in the gallery, a button that sends the picture to your phone (section 14), a button that brings the frame back to the album (section 10), when the picture next changes, the schedule and color settings, and the frame's battery and log as of the last read. Nothing on it asks the frame for anything, so opening it costs no battery. Only the buttons and a new **Frame changes per day** wake the frame.
 
 The picture is the hub's own copy, from `/media/frame/gallery/`. The hub only learns which picture is showing when it reads the frame during a wake. In between, it works the picture out: the frame changes every 24 ÷ **Frame changes per day** hours, in file-name order. On the owner's frame that held on 20 Dec 2026: the hub expected `004.jpg` one change after reading `003.jpg`, and the frame was showing it.
 
@@ -955,6 +985,20 @@ The picture is the hub's own copy, from `/media/frame/gallery/`. The hub only le
                    entity_id: script.frame_send_picture_to_phone
                grid_options:
                  columns: 6
+                 rows: 2
+             - type: button
+               entity: script.frame_back_to_album
+               name: Back to the album
+               icon: mdi:image-album
+               icon_height: 28px
+               show_state: false
+               tap_action:
+                 action: perform-action
+                 perform_action: script.turn_on
+                 target:
+                   entity_id: script.frame_back_to_album
+               grid_options:
+                 columns: full
                  rows: 2
          - type: grid
            cards:
@@ -1105,7 +1149,7 @@ How it behaves:
 - **The battery and the log are from the last read,** not live. Reading them live would mean asking the frame.
 - **A picture that is not in `/media/frame/gallery/`,** such as one sent from the app, can't be shown. The automation logs an error and the camera keeps its last picture.
 - **While a refill runs, the hub's copy is ahead of the frame.** The refill replaces the files in `/media/frame/gallery/` for about 17 minutes before it wakes the frame, so the dashboard can show a new picture that the frame doesn't hold yet.
-- **A picture sent from the BLOOMIN8 app takes the frame off the album.** The app saves it in the frame's `default` gallery. On the owner's frame on 20 Dec 2026, "next picture" then showed the next picture in `default`, and so did a `frame_start_slideshow`, which names no picture: afterwards the frame reported `gallery: album` while showing a `default` picture. A `/show` request that names an album picture brought it back, which is why the refill ends with one. So **Refill now** puts it right. For a quicker way back that keeps the pictures, press **Wake** on the dashboard, then under **Settings > Tools > Actions** perform `rest_command.frame_show_picture` with the data `name: 001.jpg`, and then `bloomin8_eink_canvas.sleep` with the target `media_player.living_room_bloomin8_e_ink_canvas_media_player`. Not confirmed: whether the frame returns to the album by itself at its next change. To take such a picture off the frame, delete it in the app, or with the frame awake perform `bloomin8_eink_canvas.delete_image` with the same target and the data `filename` and `gallery: default`. That worked on the owner's frame for all 13 pictures in `default`.
+- **A picture sent from the BLOOMIN8 app takes the frame off the album.** The app saves it in the frame's `default` gallery. On the owner's frame on 20 Dec 2026, "next picture" then showed the next picture in `default`, and so did a `frame_start_slideshow`, which names no picture: afterwards the frame reported `gallery: album` while showing a `default` picture. A `/show` request that names an album picture brought it back, which is why the refill ends with one. So **Refill now** puts it right, and so does a picture shared from your phone (section 15). For a quicker way back that keeps the pictures, press **Back to the album**: it wakes the frame once and asks for the album picture the hub last knew it was on. Not confirmed: whether the frame returns to the album by itself at its next change. To take such a picture off the frame, delete it in the app, or with the frame awake perform `bloomin8_eink_canvas.delete_image` with the same target and the data `filename` and `gallery: default`. That worked on the owner's frame for all 13 pictures in `default`.
 
 ### 14. Send the frame's picture to your phone
 
