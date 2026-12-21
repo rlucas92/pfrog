@@ -2,11 +2,11 @@
 
 [Back to the guide](../guide.md) · Previous: [Step 2](2-voice.md) · Next: [Step 4: Lights](4-lights.md)
 
-**Goal:** the frame keeps a gallery of pictures from your Google Photos album on itself and changes the picture on its own timer, with the battery in mind. The hub refills the gallery now and then, in one short wake. "Penguin Frog, next picture" changes the picture when you ask.
+**Goal:** the frame keeps a gallery of pictures from your Google Photos album on itself and changes the picture on its own timer, with the battery in mind. The hub refills the gallery now and then, in one short wake. "Penguin Frog, next picture" changes the picture when you ask, and a dashboard shows the picture, the next change and the settings.
 
 **Needs:** the hub from step 1. Step 2 for the voice command.
 
-**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. The other steps have not been run on the frame or the hub as written. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
+**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. Section 13 was built on the owner's hub on 20 Dec 2026 (Home Assistant 2026.12.2): the camera, the sensor, the automation and the dashboard are read from it. The requests behind "previous picture" and section 12's test were sent to the frame by hand the same day. The scripts **Frame: previous picture** and **Frame: test the picture settings** have not been run, and neither has the refill with an `originals` folder. The other steps have not been run on the frame or the hub as written. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
 
 ## Battery rules
 
@@ -34,10 +34,12 @@ This step leans on a few ideas. Skim the table first, then follow the links when
 | Deep sleep and max idle time | The frame is asleep nearly all the time and can't be reached over Wi-Fi then. Once awake, it goes back to sleep after the max idle time with no requests, or at once when told to | [Device info](https://bloomin8.readme.io/reference/get_deviceinfo.md), [Sleep](https://bloomin8.readme.io/reference/post_sleep.md) |
 | Bluetooth wake | The hub sends the sleeping frame a short Bluetooth signal, and the frame joins Wi-Fi. The integration calls it best effort | [Vendor integration](https://github.com/ARPOBOT-BLOOMIN8/eink_canvas_home_assistant_component), [Bluetooth in Home Assistant](https://www.home-assistant.io/connectivity/bluetooth/) |
 | Custom integration and the Marketplace | The vendor's integration doesn't ship with Home Assistant. From Home Assistant 2026.11 the HACS store is built in as the **Marketplace** | [Integrations and apps](../home-assistant-quickstart.md#integrations-and-apps-are-different-things), [Marketplace](https://www.home-assistant.io/integrations/marketplace/) |
-| Helper | A value you create inside Home Assistant, with no device behind it. Here: how many times a day the picture changes, how many pictures the gallery holds, and when it was last refilled | [Core concepts](../home-assistant-quickstart.md#core-concepts), [Number](https://www.home-assistant.io/integrations/input_number/), [Date and time](https://www.home-assistant.io/integrations/input_datetime/) |
+| Helper | A value you create inside Home Assistant, with no device behind it. Here: how many times a day the picture changes, how many pictures the gallery holds, when it was last refilled, and three color settings | [Core concepts](../home-assistant-quickstart.md#core-concepts), [Number](https://www.home-assistant.io/integrations/input_number/), [Date and time](https://www.home-assistant.io/integrations/input_datetime/) |
 | Shell command | An action that runs a command inside Home Assistant's own container. Here it edits each picture and uploads it with `curl` | [Shell command](https://www.home-assistant.io/integrations/shell_command/) |
 | RESTful command | An action that sends one web request. Here it starts the gallery slideshow | [RESTful command](https://www.home-assistant.io/integrations/rest_command/) |
 | Script | A named list of actions you can run from the interface, an automation or another script | [Scripts](https://www.home-assistant.io/integrations/script/) |
+| Local file camera | A camera entity that shows one picture file on the hub. Here: the hub's copy of the picture on the frame, so a dashboard can show it without asking the frame | [Local file](https://www.home-assistant.io/integrations/local_file/) |
+| Template sensor | A sensor whose value Home Assistant works out from other entities. Here: when the frame next changes the picture | [Template](https://www.home-assistant.io/integrations/template/) |
 | Sentence trigger | An automation that starts when you say or type a sentence | [Adding a command](../home-assistant-quickstart.md#adding-a-command) |
 | `configuration.yaml` | Where the shell and RESTful commands are set | [Interface or YAML](../home-assistant-quickstart.md#interface-or-yaml) |
 | Why e-ink color needs prepared pictures | Spectra 6 shows six colors and makes the rest by dithering, so a picture has to be the right size, and may need more color | [E Ink Spectra 6](https://www.eink.com/brand/detail/Spectra6), [BLOOMIN8 product page](https://bloomin8.com/products/bloomin8-eink-canvas) |
@@ -99,7 +101,7 @@ What wakes the frame, and how often:
 | --- | --- | --- |
 | The frame's own picture change | **Frame changes per day**, 2 to start | You choose the number. Each change is one screen refresh |
 | A refill | Every gallery size ÷ changes per day days: 15 days to start | Pictures are prepared first, and the wake ends with sleep |
-| "Next picture" | When you ask | One wake, ended by sleep about 45 seconds later |
+| "Next picture", "previous picture" and a test of the color settings | When you ask | One wake, ended by sleep about 45 seconds later |
 | A new change rate | When you change the setting | One wake |
 | The BLOOMIN8 app | When you open the frame in it | Not opening it |
 | Scheduled pull, remote push | Never | Turned off in section 2 |
@@ -286,7 +288,7 @@ Things to know about the integration:
 
 The refill on a schedule and "next picture" both need the hub to wake the frame. Test this before building on it.
 
-On the owner's hub (a Pi 5 using its own Bluetooth) it works: on 19 Dec 2026 the frame answered 8 seconds after the press, from sleep. The earlier attempts had all failed with "not found in HA Bluetooth cache or not connectable", because the Bluetooth address was saved without colons. That was two wakes in a row, so how often it works over weeks is still to be seen.
+On the owner's hub (a Pi 5 using its own Bluetooth) it works: on 19 Dec 2026 the frame answered 8 seconds after the press, from sleep. The earlier attempts had all failed with "not found in HA Bluetooth cache or not connectable", because the Bluetooth address was saved without colons. That was two wakes in a row. On 20 Dec 2026 one press failed with a Bluetooth error in the log (`WriteValue ... doesn't exist`) and the next press, a minute later, worked. So how often it works over weeks is still to be seen.
 
 1. Make sure the frame is asleep: leave it alone for a few minutes with the app closed.
 2. On the frame's device page, press **Wake (Bluetooth)**. The press sends the signal, waits 4 seconds, then tries to read the frame up to three times. It can take about 25 seconds. On the owner's hub it returned after 7.
@@ -325,20 +327,23 @@ Without a Bluetooth wake, the gallery still works and the frame still changes pi
    | **Max resolution** | `1440p` | The short edge, so above the 1200 the frame needs. There is no 1200 option. The script brings it down to the exact size |
    | **Order mode** | Your choice | Which pictures a refill takes: `random`, `album_order`, `newest_added` and others |
 
-5. On the hub, create the folder `/media/frame/gallery/`, with the File editor or Samba. The script doesn't make folders.
+5. On the hub, create the folder `/media/frame/gallery/`, with the File editor or Samba. The script doesn't make folders. The refill makes `/media/frame/originals/` itself: on the owner's hub the camera snapshot action created it.
 
 ### 7. Edit pictures on the hub
 
 Each picture from the album has to become a 1200 x 1600 baseline JPEG. This repo's script does that. See its [README](../../scripts/README.md) for the details.
 
 1. Copy [`prepare_frame_picture.py`](../../scripts/prepare_frame_picture.py) to `/config/scripts/` on the hub.
-2. Add these to `configuration.yaml`, with your frame's address in the three places:
+2. Add these to `configuration.yaml`, with your frame's address in the four places:
 
    ```yaml
    shell_command:
      prepare_frame_picture: >-
        python3 /config/scripts/prepare_frame_picture.py
-       /media/frame/original.jpg /media/frame/gallery/{{ name }}.jpg
+       /media/frame/originals/{{ name }}.jpg /media/frame/gallery/{{ name }}.jpg
+       --saturation {{ states('input_number.frame_saturation') | float(1) }}
+       --contrast {{ states('input_number.frame_contrast') | float(1) }}
+       --gamma {{ states('input_number.frame_gamma') | float(1) }}
      upload_frame_picture: >-
        curl -sS --fail -m 50 --connect-timeout 5
        -F "image=@/media/frame/gallery/{{ name }}.jpg"
@@ -356,17 +361,25 @@ Each picture from the album has to become a 1200 x 1600 baseline JPEG. This repo
        payload: >-
          {"play_type": 1, "gallery": "album",
          "duration": {{ (86400 / (states('input_number.frame_changes_per_day') | int(2))) | int }}}
+     frame_show_picture:
+       url: "http://<frame address>/show"
+       method: post
+       content_type: "application/json"
+       payload: >-
+         {"play_type": 1, "gallery": "album", "image": "/gallerys/album/{{ name }}",
+         "duration": {{ (86400 / (states('input_number.frame_changes_per_day') | int(2))) | int }}}
    ```
 
    | Command | What it does |
    | --- | --- |
-   | `prepare_frame_picture` | Fits `/media/frame/original.jpg` to the frame and saves it in the gallery folder under the name it is given |
+   | `prepare_frame_picture` | Fits the picture in `/media/frame/originals/` with the name it is given to the frame, and saves it in the gallery folder under the same name. It reads the three color helpers from section 8, and leaves the color alone until they exist |
    | `upload_frame_picture` | Uploads one prepared picture into the frame's `album` gallery. One file per call keeps each call inside the 60 seconds Home Assistant allows a shell command |
    | `frame_wait_awake` | Asks the frame for its device info, and keeps trying for up to 45 seconds. It is how the scripts know the frame is really awake |
    | `frame_start_slideshow` | Starts the gallery slideshow, with the time between pictures worked out from **Frame changes per day** |
+   | `frame_show_picture` | Shows the gallery picture it is given, and keeps the slideshow going from there. "Previous picture" in section 10 uses it |
 
 3. Restart Home Assistant.
-4. Test the first command. Copy any photo to `/media/frame/original.jpg`. Go to **Settings > Tools > Actions**, choose `shell_command.prepare_frame_picture`, give it the data `name: test`, and perform it. `returncode: 0` means it worked, and `/media/frame/gallery/test.jpg` now exists. Delete that file afterwards. Anything else, read `stderr`.
+4. Test the first command. Copy any photo to `/media/frame/originals/test.jpg`, making the folder first. Go to **Settings > Tools > Actions**, choose `shell_command.prepare_frame_picture`, give it the data `name: test`, and perform it. `returncode: 0` means it worked, and `/media/frame/gallery/test.jpg` now exists. Delete both files afterwards. Anything else, read `stderr`.
 
 Not confirmed, so treat these as part of the test:
 
@@ -374,17 +387,20 @@ Not confirmed, so treat these as part of the test:
 - That the container's `curl` is version 7.71 or newer, which `--retry-all-errors` needs.
 - That a failed command only shows as a `returncode` other than `0`. The docs' own example reads the `returncode`, but they don't say a failure never stops a script.
 
-**Color.** The script can also raise saturation, contrast and gamma, and here it leaves them alone. The frame dithers every picture itself, and its device info reports a `gamma` and a `saturation` "applied during rendering". If the pictures from section 3 look dull on the frame, add options to the end of the `prepare_frame_picture` command, a little at a time, for example `--saturation 1.15 --gamma 0.85`. Those two values are the [eink-optimize](https://github.com/fwmone/eink-optimize) author's settings for this frame, not a vendor figure. A gamma below 1 brightens the picture. Reload **Shell command** under **Settings > Tools > YAML** after each edit.
+**Color.** The script can also change saturation, contrast and gamma. The command takes them from three helpers, which start at 1, meaning no change. The frame dithers every picture itself, and its device info reports a `gamma` and a `saturation` "applied during rendering". [Section 12](#12-adjust-the-color) has how to change the settings and test them on the frame.
 
 ### 8. Fill the gallery
 
-1. Create three helpers under **Settings > Devices & services > Helpers > Create helper**. After you create each number, set its value: a new number may start at its minimum.
+1. Create six helpers under **Settings > Devices & services > Helpers > Create helper**. After you create each number, set its value: a new number may start at its minimum.
 
    | Helper type | Name | Entity | Settings | Start value |
    | --- | --- | --- | --- | --- |
    | **Number** | Frame changes per day | `input_number.frame_changes_per_day` | Minimum 1, maximum 24, step 1 | 2 |
    | **Number** | Frame gallery size | `input_number.frame_gallery_size` | Minimum 5, maximum 100, step 1 | 30 |
    | **Date and/or time** | Frame last refill | `input_datetime.frame_last_refill` | Date and time | Leave it |
+   | **Number** | Frame saturation | `input_number.frame_saturation` | Minimum 0.5, maximum 2, step 0.05 | 1 |
+   | **Number** | Frame contrast | `input_number.frame_contrast` | Minimum 0.5, maximum 2, step 0.05 | 1 |
+   | **Number** | Frame gamma | `input_number.frame_gamma` | Minimum 0.5, maximum 1.5, step 0.05 | 1 |
 
 2. Add the two scripts to `scripts.yaml`, with your slideshow's camera in place of `camera.<your slideshow camera>`. Home Assistant's default `configuration.yaml` loads that file.
 
@@ -424,7 +440,7 @@ Not confirmed, so treat these as part of the test:
                target:
                  entity_id: "{{ camera }}"
                data:
-                 filename: /media/frame/original.jpg
+                 filename: "/media/frame/originals/{{ '%03d' | format(repeat.index) }}.jpg"
              - action: shell_command.prepare_frame_picture
                data:
                  name: "{{ '%03d' | format(repeat.index) }}"
@@ -499,8 +515,9 @@ How it behaves:
 
 Check these the first time:
 
-- The size of `/media/frame/original.jpg`. It should be 1440 x 1920. The script copes with any size, but a different one means a setting in section 6 is off.
+- The size of the files in `/media/frame/originals/`. They should be 1440 x 1920. The script copes with any size, but a different one means a setting in section 6 is off.
 - The files in `/media/frame/gallery/` are 30 different pictures. If some repeat, 30 seconds isn't long enough for Album Slideshow to load the next one: raise the delay.
+- The reply to each upload. The vendor's page says `"status": 100` "indicates success". On the owner's frame one upload answered `"status": 0` and the next `"status": 100`, both with HTTP 200 (20 Dec 2026). What 0 means is an [open question](../design.md#open-questions), and `curl --fail` only sees the HTTP code.
 - The 45 seconds `frame_wait_awake` waits is a first value. Set it from the times you wrote down in section 5, and keep it under 60.
 - Not confirmed: what the RESTful command does to the script when the frame doesn't answer. The docs don't say.
 
@@ -635,7 +652,45 @@ Why it is built this way:
 - Assist speaks the reply when the automation finishes, not when the reply is set. The work takes about a minute, so the automation starts the script with `script.turn_on`, which doesn't wait, and replies at once.
 - So Penguin Frog says "on it" even when the wake then fails. Look at the script's last run under **Settings > Automations & scenes > Scripts** if the picture doesn't change.
 - The 45 second wait lets the screen finish before the frame is told to sleep. Not confirmed: that telling it to sleep sooner would cut the redraw short. Try a shorter wait once it works: the less time awake, the better.
-- Not confirmed: whether the frame's own next change keeps its time, or counts again from the change you asked for. Read `next_time` in the frame's device info before and after to find out.
+- The frame counts again from the change you asked for. On the owner's frame, `next_time` was the time between pictures after each "show next" and each `/show` (19 and 20 Dec 2026).
+
+**Previous picture.** The frame's API has "show next" and no "show previous". So this script reads which picture the frame is showing, works out the file name before it, and asks for that one with `rest_command.frame_show_picture` from section 7. Add it to `scripts.yaml`:
+
+```yaml
+frame_previous_picture:
+  alias: "Frame: previous picture"
+  mode: single
+  sequence:
+    - action: script.frame_wake
+      response_variable: wake
+    - if: "{{ not wake.awake }}"
+      then:
+        - stop: "The frame did not wake"
+          error: true
+    - action: bloomin8_eink_canvas.refresh_device_info
+      target:
+        entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+    - delay: "00:00:02"
+    - variables:
+        read: "{{ states('sensor.living_room_bloomin8_e_ink_canvas_current_image') }}"
+        size: "{{ states('input_number.frame_gallery_size') | int(30) }}"
+    - if: "{{ not read is match('^\\d{3}\\.jpg$') }}"
+      then:
+        - stop: "The frame is not showing a gallery picture"
+          error: true
+    - action: rest_command.frame_show_picture
+      data:
+        name: "{{ '%03d' | format((read[:3] | int - 2) % size + 1) }}.jpg"
+    - delay: "00:00:45"
+    - action: bloomin8_eink_canvas.refresh_device_info
+      target:
+        entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+    - action: bloomin8_eink_canvas.sleep
+      target:
+        entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+```
+
+On the owner's frame, the same `/show` request sent by hand on 20 Dec 2026 put `003.jpg` on the screen while the frame was showing `004.jpg`, and the frame stayed in gallery mode. The vendor's page only says `image` is a "path to an image to display immediately". Not confirmed: that the slideshow carries on from that picture, and that the script runs as written. Before `001.jpg` the script goes to the last picture.
 
 ### 11. Measure the battery
 
@@ -647,13 +702,374 @@ The page removes the wakes it can. What is left has to be measured, because the 
 
 [Frame battery](../frame-battery.md) has the findings so far, the tests that give a cost per refresh and per hour awake, and the sum for days per charge.
 
+### 12. Adjust the color
+
+Three helpers from section 8 set how every picture is prepared:
+
+| Helper | What it does |
+| --- | --- |
+| **Frame saturation** | Above 1 gives stronger color, below 1 weaker |
+| **Frame contrast** | Above 1 gives more contrast |
+| **Frame gamma** | Below 1 brightens the midtones, above 1 darkens them |
+
+A new value is used the next time a picture is prepared, so the whole gallery gets it at the next refill. To see it sooner, test it on the picture the frame is showing. This script prepares that one picture again from its original, uploads it under the same name, and has the frame redraw it. Add it to `scripts.yaml`:
+
+```yaml
+frame_test_picture_settings:
+  alias: "Frame: test the picture settings"
+  mode: single
+  sequence:
+    - action: script.frame_wake
+      response_variable: wake
+    - if: "{{ not wake.awake }}"
+      then:
+        - stop: "The frame did not wake"
+          error: true
+    - action: bloomin8_eink_canvas.refresh_device_info
+      target:
+        entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+    - delay: "00:00:02"
+    - variables:
+        read: "{{ states('sensor.living_room_bloomin8_e_ink_canvas_current_image') }}"
+    - if: "{{ not read is match('^\\d{3}\\.jpg$') }}"
+      then:
+        - stop: "The frame is not showing a gallery picture"
+          error: true
+    - action: shell_command.prepare_frame_picture
+      data:
+        name: "{{ read[:3] }}"
+      response_variable: prepared
+    - if: "{{ prepared.returncode != 0 }}"
+      then:
+        - stop: "The picture could not be prepared"
+          error: true
+    - action: shell_command.upload_frame_picture
+      data:
+        name: "{{ read[:3] }}"
+      response_variable: uploaded
+    - if: "{{ uploaded.returncode != 0 }}"
+      then:
+        - stop: "The upload failed"
+          error: true
+    - action: rest_command.frame_show_picture
+      data:
+        name: "{{ read }}"
+    - delay: "00:00:45"
+    - action: bloomin8_eink_canvas.refresh_device_info
+      target:
+        entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+    - action: bloomin8_eink_canvas.sleep
+      target:
+        entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+```
+
+To find your settings:
+
+1. Change one helper a little, for example **Frame saturation** to 1.15.
+2. Run **Frame: test the picture settings** and look at the frame about a minute later.
+3. Repeat until the picture looks right. Each test is one wake and one screen refresh, so change one thing at a time.
+4. Run **Frame: refill the gallery** to give every picture the new settings, or leave it to the next refill.
+
+How it behaves:
+
+- **Only the picture on the frame changes.** The other pictures keep the settings they were prepared with until a refill.
+- **The frame counts its next change from the test,** as it does after "next picture".
+- **If a step fails after the wake,** the frame is left awake and falls asleep after its max idle time.
+- A starting point if the pictures look dull: saturation 1.15 and gamma 0.85, from the [eink-optimize](https://github.com/fwmone/eink-optimize) README's settings for this frame. They are that author's taste, not a vendor figure.
+
+On the owner's frame the same three requests were sent by hand on 20 Dec 2026, with a copy of `003.jpg` prepared at saturation 1.3 and contrast 1.1 on a computer. The frame answered each one. Not confirmed: that the screen showed the new copy, because that upload was the one that answered `"status": 0` (see section 8), and that the script runs as written.
+
+### 13. A dashboard for the frame
+
+The dashboard shows the picture on the frame, buttons for wake, previous and next, a link to every picture in the gallery, when the picture next changes, the schedule and color settings, and the frame's battery and log as of the last read. Nothing on it asks the frame for anything, so opening it costs no battery. Only the buttons and a new **Frame changes per day** wake the frame.
+
+The picture is the hub's own copy, from `/media/frame/gallery/`. The hub only learns which picture is showing when it reads the frame during a wake. In between, it works the picture out: the frame changes every 24 ÷ **Frame changes per day** hours, in file-name order. On the owner's frame that held on 20 Dec 2026: the hub expected `004.jpg` one change after reading `003.jpg`, and the frame was showing it.
+
+1. Add the camera. Go to **Settings > Devices & services > Add Integration**, choose **Local file**, and give it `/media/frame/gallery/001.jpg`. Rename the entity to `camera.frame_current_picture`.
+2. Add the sensor. Go to **Settings > Devices & services > Helpers > Create helper > Template > Sensor**. Name it `Frame next picture`, set the device class to **Timestamp**, and use this state template:
+
+   ```jinja
+   {% set nt = state_attr('sensor.living_room_bloomin8_e_ink_canvas_current_image', 'next_time') | int(0) %}
+   {% set step = (86400 / (states('input_number.frame_changes_per_day') | int(2))) | int %}
+   {% set n = now().timestamp() %}
+   {% if nt > 0 %}{{ (nt if nt > n else nt + ((n - nt) // step + 1) * step) | int | as_datetime }}{% else %}{{ none }}{% endif %}
+   ```
+
+   `next_time` is the frame's own next change, as of the last read. Once that time has passed, the template adds the time between pictures until it is in the future again.
+3. Add the automation to `automations.yaml`. It points the camera at the picture the frame should be showing:
+
+   ```yaml
+   - id: frame_update_dashboard_picture
+     alias: "Frame: update the dashboard picture"
+     mode: queued
+     triggers:
+       - trigger: state
+         entity_id: sensor.living_room_bloomin8_e_ink_canvas_current_image
+       - trigger: state
+         entity_id: sensor.frame_next_picture
+       - trigger: homeassistant
+         event: start
+     variables:
+       read: "{{ states('sensor.living_room_bloomin8_e_ink_canvas_current_image') }}"
+       changes: >-
+         {% set nt = state_attr('sensor.living_room_bloomin8_e_ink_canvas_current_image', 'next_time') | int(0) %}
+         {% set step = (86400 / (states('input_number.frame_changes_per_day') | int(2))) | int %}
+         {% set n = now().timestamp() %}
+         {{ 0 if nt == 0 or n < nt else ((n - nt) // step + 1) | int }}
+       size: "{{ states('input_number.frame_gallery_size') | int(30) }}"
+       path: >-
+         {% if read is match('^\d{3}\.jpg$') %}/media/frame/gallery/{{ '%03d' | format((read[:3] | int - 1 + changes) % size + 1) }}.jpg{% else %}/media/frame/gallery/{{ read }}{% endif %}
+     conditions:
+       - condition: template
+         value_template: >-
+           {{ read not in ['unknown', 'unavailable']
+              and path != state_attr('camera.frame_current_picture', 'file_path') }}
+     actions:
+       - action: local_file.update_file_path
+         target:
+           entity_id: camera.frame_current_picture
+         data:
+           file_path: "{{ path }}"
+   ```
+
+4. Make the dashboard. Go to **Settings > Dashboards > Add dashboard**, name it `Frame Control`, open it, and choose **Edit dashboard > Raw configuration editor** from the menu. Paste:
+
+   ```yaml
+   views:
+     - type: sections
+       title: Frame
+       path: frame
+       icon: mdi:image-frame
+       max_columns: 3
+       sections:
+         - type: grid
+           cards:
+             - type: heading
+               heading: On the frame
+               icon: mdi:image-frame
+             - type: picture-entity
+               entity: camera.frame_current_picture
+               show_name: false
+               show_state: false
+               camera_view: auto
+               aspect_ratio: "3:4"
+               grid_options:
+                 columns: full
+                 rows: auto
+             - type: markdown
+               text_only: true
+               grid_options:
+                 columns: full
+               content: >-
+                 {% set shown = (state_attr('camera.frame_current_picture', 'file_path') or '').split('/') | last %}
+                 {% set s = states.sensor.living_room_bloomin8_e_ink_canvas_current_image %}
+                 {% if s.state == shown %}`{{ shown }}`, read from the frame {{ relative_time(s.last_updated) }} ago.
+                 {% else %}`{{ shown }}`, estimated. The hub last read the frame {{ relative_time(s.last_updated) }} ago, when it showed `{{ s.state }}`.{% endif %}
+             - type: button
+               entity: script.frame_wake
+               name: Wake
+               icon: mdi:bluetooth-connect
+               show_state: false
+               tap_action:
+                 action: perform-action
+                 perform_action: script.turn_on
+                 target:
+                   entity_id: script.frame_wake
+               grid_options:
+                 columns: 4
+                 rows: 2
+             - type: button
+               entity: script.frame_previous_picture
+               name: Previous
+               icon: mdi:skip-previous
+               show_state: false
+               tap_action:
+                 action: perform-action
+                 perform_action: script.turn_on
+                 target:
+                   entity_id: script.frame_previous_picture
+               grid_options:
+                 columns: 4
+                 rows: 2
+             - type: button
+               entity: script.frame_next_picture
+               name: Next
+               icon: mdi:skip-next
+               show_state: false
+               tap_action:
+                 action: perform-action
+                 perform_action: script.turn_on
+                 target:
+                   entity_id: script.frame_next_picture
+               grid_options:
+                 columns: 4
+                 rows: 2
+             - type: button
+               name: All pictures in the gallery
+               icon: mdi:image-multiple
+               icon_height: 28px
+               tap_action:
+                 action: navigate
+                 navigation_path: /media-browser/browser/app%2Cmedia-source%3A%2F%2Fmedia_source/%2Cmedia-source%3A%2F%2Fmedia_source%2Flocal%2Fframe%2Fgallery
+               grid_options:
+                 columns: full
+                 rows: 2
+         - type: grid
+           cards:
+             - type: heading
+               heading: Schedule
+               icon: mdi:calendar-clock
+             - type: tile
+               entity: sensor.frame_next_picture
+               name: Next picture
+               icon: mdi:timer-sand
+               grid_options:
+                 columns: full
+             - type: tile
+               entity: input_number.frame_changes_per_day
+               name: Changes per day
+               features:
+                 - type: numeric-input
+                   style: buttons
+               features_position: inline
+               grid_options:
+                 columns: full
+             - type: tile
+               entity: input_number.frame_gallery_size
+               name: Gallery size
+               features:
+                 - type: numeric-input
+                   style: buttons
+               features_position: inline
+               grid_options:
+                 columns: full
+             - type: tile
+               entity: input_datetime.frame_last_refill
+               name: Last refill
+               icon: mdi:image-sync
+               grid_options:
+                 columns: full
+             - type: markdown
+               text_only: true
+               grid_options:
+                 columns: full
+               content: >-
+                 {% set rate = states('input_number.frame_changes_per_day') | int(2) %}
+                 {% set size = states('input_number.frame_gallery_size') | int(30) %}
+                 {% set last = state_attr('input_datetime.frame_last_refill', 'timestamp') | float(0) %}
+                 A new picture every **{{ (24 / rate) | round(1) | replace('.0', '') }} hours**.
+                 A gallery of {{ size }} lasts **{{ (size / rate) | round(1) | replace('.0', '') }} days**,
+                 so this one runs out on {{ (last + size / rate * 86400) | timestamp_custom('%A %-d %B') }}.
+                 The hub refills it at 3 AM the night after.
+
+
+                 A new *Changes per day* wakes the frame a minute later to send it the new time.
+                 A new *Gallery size* applies at the next refill.
+         - type: grid
+           cards:
+             - type: heading
+               heading: Adjust and debug
+               icon: mdi:tune-variant
+             - type: tile
+               entity: input_number.frame_saturation
+               name: Saturation
+               features:
+                 - type: numeric-input
+                   style: buttons
+               features_position: inline
+               grid_options:
+                 columns: full
+             - type: tile
+               entity: input_number.frame_contrast
+               name: Contrast
+               features:
+                 - type: numeric-input
+                   style: buttons
+               features_position: inline
+               grid_options:
+                 columns: full
+             - type: tile
+               entity: input_number.frame_gamma
+               name: Gamma
+               features:
+                 - type: numeric-input
+                   style: buttons
+               features_position: inline
+               grid_options:
+                 columns: full
+             - type: markdown
+               text_only: true
+               grid_options:
+                 columns: full
+               content: >-
+                 **1** leaves a picture as it is. Above 1 adds saturation or contrast.
+                 A gamma below 1 brightens the picture.
+
+
+                 **Test on the frame** prepares the picture on the frame again with these
+                 settings and redraws it. It takes about a minute and wakes the frame once.
+                 The other pictures get the settings at the next refill.
+             - type: button
+               entity: script.frame_test_picture_settings
+               name: Test on the frame
+               icon: mdi:image-check
+               icon_height: 28px
+               show_state: false
+               tap_action:
+                 action: perform-action
+                 perform_action: script.turn_on
+                 target:
+                   entity_id: script.frame_test_picture_settings
+               grid_options:
+                 columns: 6
+                 rows: 2
+             - type: button
+               entity: script.frame_refill_gallery
+               name: Refill now
+               icon: mdi:image-sync
+               icon_height: 28px
+               show_state: false
+               tap_action:
+                 action: perform-action
+                 perform_action: script.turn_on
+                 target:
+                   entity_id: script.frame_refill_gallery
+                 confirmation:
+                   text: >-
+                     Take a new set of pictures from the album and send them to the frame?
+                     It takes about 20 minutes and wakes the frame once.
+               grid_options:
+                 columns: 6
+                 rows: 2
+             - type: tile
+               entity: sensor.living_room_bloomin8_e_ink_canvas_battery
+               name: Battery at the last read
+               grid_options:
+                 columns: full
+             - type: tile
+               entity: sensor.living_room_bloomin8_e_ink_canvas_logs
+               name: Frame log
+               icon: mdi:text-box-outline
+               grid_options:
+                 columns: full
+   ```
+
+How it behaves:
+
+- **A button stays lit while its script runs.** Next, previous and the test take about a minute, and a refill about 20. Wake only wakes the frame, which falls asleep again after its max idle time.
+- **The line under the picture says whether it is a reading or an estimate.** After a next, a previous or a refill, the hub has just read the frame. After the frame's own changes, it is worked out.
+- **The estimate is wrong** if the frame missed a change, if you changed the picture with the BLOOMIN8 app, or once the frame passes the last picture in the gallery: what it shows after that is still an open question. The next read puts it right.
+- **All pictures in the gallery** opens Home Assistant's media browser on `/media/frame/gallery/`, the hub's copy of what is on the frame. The link's address is built by hand from the folder's media source ID. Not confirmed in a browser.
+- **The battery and the log are from the last read,** not live. Reading them live would mean asking the frame.
+- **A picture that is not in `/media/frame/gallery/`,** such as one sent from the app, can't be shown. The automation logs an error and the camera keeps its last picture.
+
 ## Where pictures are stored
 
 | Place | What it holds |
 | --- | --- |
 | Google Photos | The album itself |
 | Album Slideshow, on the hub | The list of the album's pictures, kept on disk. Pictures are downloaded as they are shown and kept in memory, up to its **Image cache size** setting |
-| `/media/frame/original.jpg` | One picture: the latest one taken from the album, before editing |
+| `/media/frame/originals/` | The pictures from the last refill as they came from the album, before editing, `001.jpg` up to the gallery size. Section 12's test prepares a picture again from here |
 | `/media/frame/gallery/` | The prepared pictures from the last refill, `001.jpg` up to the gallery size |
 | The frame's `album` gallery | The same pictures. The frame plays these |
 
@@ -668,6 +1084,8 @@ A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not
 - [ ] The picture changes by itself, twice a day
 - [ ] "Penguin Frog, next picture" changes the picture within about a minute
 - [ ] Changing **Frame changes per day** changes how often the picture changes
+- [ ] The dashboard shows the picture on the frame and the time of the next change
+- [ ] **Frame: test the picture settings** redraws the frame's picture with a new color setting
 - [ ] The battery sensor has a value taken off the charger
 - [ ] A backup is taken
 
@@ -675,7 +1093,7 @@ A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not
 
 - The vendor's integration and Album Slideshow are both custom software. Read each project's README for current settings.
 - Album Slideshow reads Google's public web pages, not a documented API, so its docs warn that "album refreshes fail until the integration is updated" if Google changes them. Videos in the album are skipped.
-- The hub doesn't know which picture the frame is showing. The frame chooses, and the hub only finds out when it reads the frame during a wake.
+- The hub doesn't know which picture the frame is showing. The frame chooses, and the hub only finds out when it reads the frame during a wake. [Section 13](#13-a-dashboard-for-the-frame) works it out in between.
 - The frame's API has no login. Anyone on your home network can upload to it or read its gallery.
 - Open question: whether the frame's own button wakes it. The product page lists only a "Sleep button".
 - The frame's `sleep_duration` setting ("deep sleep duration in seconds between scheduled wake-ups") was 3 days on the owner's frame. How it combines with a slideshow's interval isn't documented. Section 3, item 7 checks it.
@@ -700,6 +1118,6 @@ A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not
 - [`prepare_frame_picture.py`](../../scripts/README.md) (this repo) · [eink-optimize](https://github.com/fwmone/eink-optimize) (its settings for this frame)
 - [Album Slideshow](https://github.com/eyalgal/album_slideshow): [provider setup](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md#google-photos) and [reference](https://github.com/eyalgal/album_slideshow/blob/main/docs/reference.md)
 - [Google Photos API updates](https://developers.google.com/photos/support/updates) · [Google Photos integration](https://www.home-assistant.io/integrations/google_photos/) (upload only) · [Ambient API](https://developers.google.com/photos/ambient/guides/get-started)
-- Home Assistant: [Marketplace](https://www.home-assistant.io/integrations/marketplace/) · [Bluetooth](https://www.home-assistant.io/connectivity/bluetooth/) · [shell command](https://www.home-assistant.io/integrations/shell_command/) · [RESTful command](https://www.home-assistant.io/integrations/rest_command/) · [scripts](https://www.home-assistant.io/integrations/script/) · [stop](https://www.home-assistant.io/building-blocks/stop/) · [sentence trigger](https://www.home-assistant.io/triggers/conversation/) · [set conversation response](https://www.home-assistant.io/actions/set_conversation_response/) · [number helper](https://www.home-assistant.io/integrations/input_number/) · [date and time helper](https://www.home-assistant.io/integrations/input_datetime/) · [camera snapshot](https://www.home-assistant.io/actions/camera.snapshot/)
+- Home Assistant: [Marketplace](https://www.home-assistant.io/integrations/marketplace/) · [Bluetooth](https://www.home-assistant.io/connectivity/bluetooth/) · [shell command](https://www.home-assistant.io/integrations/shell_command/) · [RESTful command](https://www.home-assistant.io/integrations/rest_command/) · [scripts](https://www.home-assistant.io/integrations/script/) · [stop](https://www.home-assistant.io/building-blocks/stop/) · [sentence trigger](https://www.home-assistant.io/triggers/conversation/) · [set conversation response](https://www.home-assistant.io/actions/set_conversation_response/) · [number helper](https://www.home-assistant.io/integrations/input_number/) · [date and time helper](https://www.home-assistant.io/integrations/input_datetime/) · [camera snapshot](https://www.home-assistant.io/actions/camera.snapshot/) · [local file](https://www.home-assistant.io/integrations/local_file/) · [template](https://www.home-assistant.io/integrations/template/) · [sections view](https://www.home-assistant.io/dashboards/sections/) · [picture entity card](https://www.home-assistant.io/dashboards/picture-entity/) · [tile card](https://www.home-assistant.io/dashboards/tile/)
 - [curl manual](https://curl.se/docs/manpage.html) (`--retry`, `--retry-all-errors`, `--retry-max-time`)
 - [Frame battery](../frame-battery.md) (this repo): findings and tests

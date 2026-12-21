@@ -28,10 +28,13 @@ Run on a computer (Python 3.13, Pillow 13), not on the hub. Not confirmed: that 
    shell_command:
      prepare_frame_picture: >-
        python3 /config/scripts/prepare_frame_picture.py
-       /media/frame/original.jpg /media/frame/gallery/{{ name }}.jpg
+       /media/frame/originals/{{ name }}.jpg /media/frame/gallery/{{ name }}.jpg
+       --saturation {{ states('input_number.frame_saturation') | float(1) }}
+       --contrast {{ states('input_number.frame_contrast') | float(1) }}
+       --gamma {{ states('input_number.frame_gamma') | float(1) }}
    ```
 
-   To adjust color, add options to the end of the command, for example `--saturation 1.15 --gamma 0.85`.
+   The three color options come from number helpers, so they can be changed from a dashboard. Step 3, section 12 has how to test them on the frame.
 3. Create the folder `/media/frame/gallery/`. The script doesn't make folders.
 4. Restart Home Assistant, then perform `shell_command.prepare_frame_picture` under **Settings > Tools > Actions**, with the data `name: test`. The response shows `returncode`, `stdout` and `stderr`.
 
