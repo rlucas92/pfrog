@@ -48,7 +48,7 @@ Add the OHF-Voice app repository, install Speech-to-Phrase and Piper, and test c
 
 ### 3. Set up the frame
 
-Turn off the frame's check-ins, then test by hand that it plays a gallery of pictures by itself while asleep. Add BLOOMIN8's integration through the Marketplace (formerly HACS) and test waking the frame over Bluetooth. Then assign a Google Photos album: a refill script takes a batch of pictures from it, edits each one with a script from this repo, wakes the frame once and uploads them. Two settings hold how often the picture changes and how many pictures the frame keeps. You finish with the frame changing pictures on its own, asleep nearly all the time, "Penguin Frog, next picture" working by voice, and a way to measure the battery. See also [Frame battery](frame-battery.md).
+Turn off the frame's check-ins, then test by hand that it plays a gallery of pictures by itself while asleep. Add BLOOMIN8's integration through the Marketplace (formerly HACS) and test waking the frame over Bluetooth. Then assign a Google Photos album: a refill script takes a batch of pictures from it, edits each one with a script from this repo, wakes the frame once and uploads them. Two settings hold how often the picture changes and how many pictures the frame keeps. You finish with the frame changing pictures on its own, asleep nearly all the time, "Penguin Frog, next picture" working by voice, a dashboard that shows the picture and the next change, and a way to measure the battery. Last come the two phone features: "Penguin Frog, send me the frame picture" sends the frame's picture to your phone, and a picture you share from your phone goes on the frame. See also [Frame battery](frame-battery.md).
 
 [Detailed steps](steps/3-frame.md)
 
