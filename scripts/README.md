@@ -22,13 +22,13 @@ Run on a computer (Python 3.13, Pillow 13), not on the hub. Not confirmed: that 
 ### Install on the hub
 
 1. Copy `prepare_frame_picture.py` to `/config/scripts/` with the File editor or Samba.
-2. Add a shell command to `configuration.yaml`. This is the one from step 3. The output's file name comes from the `name` the action is given, so one command prepares every picture in the frame's gallery:
+2. Add a shell command to `configuration.yaml`. This is the one from step 3. The output's file name comes from the `name` the action is given, so one command prepares every picture in the frame's gallery. It reads the picture of that name in `/media/frame/originals/`, or the file given as `src`, which step 3 uses for a picture sent from a phone:
 
    ```yaml
    shell_command:
      prepare_frame_picture: >-
        python3 /config/scripts/prepare_frame_picture.py
-       /media/frame/originals/{{ name }}.jpg /media/frame/gallery/{{ name }}.jpg
+       "{{ src | default('/media/frame/originals/' ~ name ~ '.jpg') }}" /media/frame/gallery/{{ name }}.jpg
        --saturation {{ states('input_number.frame_saturation') | float(1) }}
        --contrast {{ states('input_number.frame_contrast') | float(1) }}
        --gamma {{ states('input_number.frame_gamma') | float(1) }}

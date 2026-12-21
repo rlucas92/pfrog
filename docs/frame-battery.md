@@ -39,7 +39,7 @@ The frame was charged once that day. A 10,000 mAh battery can't realistically ga
 Two limits affect every test:
 
 - **The reading is a whole percent.** One percent is about 100 mAh, probably far more than one refresh uses. So repeat an action many times and divide.
-- **The battery sensor doesn't update by itself.** The vendor's integration doesn't poll. `sensor.living_room_bloomin8_e_ink_canvas_battery` changes only when something reads the frame while it's awake. A steady value may just be an old one. In step 3, the refill and "next picture" both read the frame before it sleeps, so those are the moments it updates.
+- **The battery sensor doesn't update by itself.** The vendor's integration doesn't poll. `sensor.living_room_bloomin8_e_ink_canvas_battery` changes only when something reads the frame while it's awake. A steady value may just be an old one. In step 3, every script that wakes the frame reads it before it sleeps: the refill, "next picture" and the other things you ask for, such as a picture sent from your phone. Those are the moments it updates.
 
 ## Battery life so far: only the vendor's claim
 
@@ -56,9 +56,9 @@ Step 3 is built so that the hub wakes the frame as little as possible. Its [batt
 | A Wi-Fi check-in for every picture | The frame keeps a gallery and changes pictures itself. It still joins Wi-Fi at each change (seen on 19 Dec 2026), but asks the hub for nothing |
 | Up to 2 minutes awake after every wake | Every exchange ends with sleep, and the max idle time is cut to 1 minute |
 | Waking the frame from the app to look at it | The battery is read during wakes that happen anyway |
-| Anything on the hub waking the frame | Only the refill and "next picture" do. Auto wake is off |
+| Anything on the hub waking the frame | Only the refill does by itself. The rest are things you ask for: "next picture" and the other picture buttons, a new change rate, a picture sent from your phone. Auto wake is off |
 
-What it can't remove: the frame's own wake for each picture change, one wake per refill, and one per "next picture".
+What it can't remove: the frame's own wake for each picture change, one wake per refill, and one for each thing you ask for, such as "next picture" or a picture sent from your phone.
 
 ## Suggested next steps
 

@@ -2,11 +2,11 @@
 
 [Back to the guide](../guide.md) · Previous: [Step 2](2-voice.md) · Next: [Step 4: Lights](4-lights.md)
 
-**Goal:** the frame keeps a gallery of pictures from your Google Photos album on itself and changes the picture on its own timer, with the battery in mind. The hub refills the gallery now and then, in one short wake. "Penguin Frog, next picture" changes the picture when you ask, and a dashboard shows the picture, the next change and the settings.
+**Goal:** the frame keeps a gallery of pictures from your Google Photos album on itself and changes the picture on its own timer, with the battery in mind. The hub refills the gallery now and then, in one short wake. "Penguin Frog, next picture" changes the picture when you ask, and a dashboard shows the picture, the next change and the settings. Your phone works both ways: "Penguin Frog, send me the frame picture" puts the frame's picture on your phone, and a picture you share from your phone goes on the frame.
 
-**Needs:** the hub from step 1. Step 2 for the voice command.
+**Needs:** the hub from step 1. Step 2 for the voice commands. The Home Assistant app on your phone for sections 14 and 15.
 
-**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. Section 13 was built on the owner's hub on 20 Dec 2026 (Home Assistant 2026.12.2): the camera, the sensor, the automation and the dashboard are read from it. The requests behind "previous picture" and section 12's test were sent to the frame by hand the same day. The refill in section 8 was run on the owner's hub and frame on 20 Dec 2026 as written, with the `originals` folder and the color settings: the frame reported `001.jpg` afterwards, and that file matched the hub's copy. The scripts **Frame: previous picture** and **Frame: test the picture settings** have not been run. The other steps have not been run on the frame or the hub as written. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
+**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. Section 13 was built on the owner's hub on 20 Dec 2026 (Home Assistant 2026.12.2): the camera, the sensor, the automation and the dashboard are read from it. The requests behind "previous picture" and section 12's test were sent to the frame by hand the same day. The refill in section 8 was run on the owner's hub and frame on 20 Dec 2026 as written, with the `originals` folder and the color settings: the frame reported `001.jpg` afterwards, and that file matched the hub's copy. The scripts **Frame: previous picture** and **Frame: test the picture settings** have not been run. The other steps have not been run on the frame or the hub as written. Sections 14 and 15 were checked on 20 Dec 2026 against the Home Assistant app's docs (notifications, attachments, sharing), the Folder Watcher docs, Home Assistant's code for the media upload and for shell commands (dev branch), the HTTP Shortcuts docs and Apple's Shortcuts User Guide. On the owner's hub (2026.12.3) that day: section 14's script and automation were created and its sentences matched in Assist's sentence test, and Folder Watcher was added and reported an uploaded file as `closed`. Not run yet: the notification on the phone, section 15's script and automation, the shortcut on a phone, and the **Send to my phone** button. The iPhone steps were not run at all. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
 
 ## Battery rules
 
@@ -18,7 +18,7 @@ Everything on this page follows these. They come from the vendor's docs and from
 | One wake per refill | The hub prepares every picture while the frame is asleep, then uploads them back to back |
 | Every exchange ends with sleep | Left alone, the frame stays on Wi-Fi until its max idle time runs out |
 | A short max idle time | It limits the cost of a wake that nothing ends. The frame's own picture changes don't seem to wait for it: one timed change kept the frame on Wi-Fi for about 40 seconds |
-| Only two things on the hub wake the frame | The refill and "next picture". The integration's auto wake stays off, so nothing else can |
+| Only this page's scripts wake the frame | The refill, and the things you ask for: next or previous picture, a test of the color settings, a new change rate, a picture sent from your phone. The integration's auto wake stays off, so nothing else can |
 | The battery is read during wakes that happen anyway | A reading needs the frame awake, so never wake it just to look |
 | Stay out of the BLOOMIN8 app | Opening the frame there wakes it |
 
@@ -41,6 +41,10 @@ This step leans on a few ideas. Skim the table first, then follow the links when
 | Local file camera | A camera entity that shows one picture file on the hub. Here: the hub's copy of the picture on the frame, so a dashboard can show it without asking the frame | [Local file](https://www.home-assistant.io/integrations/local_file/) |
 | Template sensor | A sensor whose value Home Assistant works out from other entities. Here: when the frame next changes the picture | [Template](https://www.home-assistant.io/integrations/template/) |
 | Sentence trigger | An automation that starts when you say or type a sentence | [Adding a command](../home-assistant-quickstart.md#adding-a-command) |
+| Notification attachment | The Home Assistant app can show a picture in a notification. The phone fetches it from the hub with the app's own login. Here: the picture on the frame, sent to your phone | [Attachments](https://companion.home-assistant.io/docs/notifications/notification-attachments/) |
+| Media upload | Home Assistant can take a picture file into its media folder, from the media browser or over its API. Only admin users may. Here: how a picture from your phone reaches the hub | [Media source](https://www.home-assistant.io/integrations/media_source/) |
+| Folder Watcher | A built-in integration that reports when a file in a folder is created, changed or closed. Here: it starts the work when a picture lands in `/media/frame/from-phone/` | [Folder Watcher](https://www.home-assistant.io/integrations/folder_watcher/) |
+| Long-lived access token | A long string that lets an app act as one Home Assistant user, like a password. Here: the shortcut on your phone uploads with one | [Authentication](https://www.home-assistant.io/docs/authentication/) |
 | `configuration.yaml` | Where the shell and RESTful commands are set | [Interface or YAML](../home-assistant-quickstart.md#interface-or-yaml) |
 | Why e-ink color needs prepared pictures | Spectra 6 shows six colors and makes the rest by dithering, so a picture has to be the right size, and may need more color | [E Ink Spectra 6](https://www.eink.com/brand/detail/Spectra6), [BLOOMIN8 product page](https://bloomin8.com/products/bloomin8-eink-canvas) |
 
@@ -57,20 +61,26 @@ This step leans on a few ideas. Skim the table first, then follow the links when
 | A computer on the same network | To run the commands below. It needs `curl`, Python 3 with Pillow (`pip install pillow`), and a copy of this repository | |
 | A Google Photos album shared by link | Anyone with the link can see it | [Album Slideshow: Google Photos](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md#google-photos) |
 | `prepare_frame_picture.py` | This repo's script that fits each picture to the frame. You copy it to the hub in section 7 | [`scripts/`](../../scripts/README.md) |
+| The Home Assistant app on your phone | For sections 14 and 15. The picture and the messages arrive as its notifications | [Companion app](https://companion.home-assistant.io/) |
+| HTTP Shortcuts, on an Android phone | For section 15. A free, open-source app (community software) that adds a shortcut to Android's share sheet. On an iPhone, Apple's own Shortcuts app does this job | [HTTP Shortcuts](https://http-shortcuts.rmy.ch/) |
 
 ### Shell variables
 
-Every command on this page runs as you paste it, from the root of this repository, once these two variables are set. Put your own values in once. Don't commit them.
+Every command on this page runs as you paste it, from the root of this repository, once these variables are set. Put your own values in once. Don't commit them. The last two are only for the test in section 15.
 
 ```sh
 export BLOOMIN8_FRAME_HOST="<frame address>"
 export BLOOMIN8_TEST_PICTURES="<folder with three or more .jpg photos>"
+export HA_HUB_HOST="<hub address>"
+export HA_ADMIN_TOKEN="<your token>"
 ```
 
 | Variable | Holds |
 | --- | --- |
 | `BLOOMIN8_FRAME_HOST` | The frame's reserved address on your network, from section 1 |
 | `BLOOMIN8_TEST_PICTURES` | A folder on your computer with at least three photos whose names end in `.jpg`. Section 3 uses the first three |
+| `HA_HUB_HOST` | The hub's address, such as `penguinfrog.local` |
+| `HA_ADMIN_TOKEN` | A long-lived access token for an admin user. Section 15 says how to make one |
 
 Home Assistant's YAML can't read shell variables. In the YAML blocks, replace `<frame address>` by hand.
 
@@ -81,6 +91,7 @@ sequenceDiagram
     participant Album as Google Photos album
     participant Hub as Hub
     participant Frame as BLOOMIN8 frame
+    participant Phone as Your phone
     Note over Frame: Asleep, with a gallery of 30 pictures
     Hub->>Album: Refill, about every 15 days. Takes 30 pictures
     Note over Hub: Edits each picture for the frame.<br/>The frame is still asleep
@@ -91,9 +102,12 @@ sequenceDiagram
         Note over Frame: Wakes itself, shows the next picture, sleeps
     end
     Hub->>Frame: When you say next picture. Bluetooth wake, show next, sleep
+    Hub->>Phone: When you say send me the frame picture. The hub's own copy, no wake
+    Phone->>Hub: When you share a picture
+    Hub->>Frame: Bluetooth wake, upload that picture, show it, sleep
 ```
 
-The pictures are queued on the frame. Between refills the hub and the frame don't talk, unless you ask for the next picture. That request sends no picture: it only tells the frame to move on to the next one it already holds.
+The pictures are queued on the frame. Between refills the hub and the frame don't talk, unless you ask for the next picture or send one from your phone. "Next picture" sends no picture: it only tells the frame to move on to the next one it already holds. A picture from your phone is the one upload between refills.
 
 What wakes the frame, and how often:
 
@@ -102,6 +116,8 @@ What wakes the frame, and how often:
 | The frame's own picture change | **Frame changes per day**, 2 to start | You choose the number. Each change is one screen refresh |
 | A refill | Every gallery size ÷ changes per day days: 15 days to start | Pictures are prepared first, and the wake ends with sleep |
 | "Next picture", "previous picture" and a test of the color settings | When you ask | One wake, ended by sleep about 45 seconds later |
+| A picture from your phone | When you share one | One wake for each picture, ended by sleep about 45 seconds later |
+| "Send me the frame picture" | When you ask | It never wakes the frame. The hub sends its own copy |
 | A new change rate | When you change the setting | One wake |
 | The BLOOMIN8 app | When you open the frame in it | Not opening it |
 | Scheduled pull, remote push | Never | Turned off in section 2 |
@@ -118,6 +134,9 @@ What wakes the frame, and how often:
 | How the slideshow is started | The frame API's `POST /show` with `play_type: 1`, sent by a RESTful command | A playlist, with the integration's `put_playlist` and `show_playlist` actions | The integration has no action for a gallery slideshow. A playlist needs a list of every picture, and the units of its times aren't documented. It is the fallback if the gallery slideshow doesn't advance by itself |
 | Where pictures come from | **A Google Photos album**, read through its shared link by [Album Slideshow](https://github.com/eyalgal/album_slideshow) (community, 1.19.1). The owner's requirement: add a picture to the album and it joins the rotation | Google's [Ambient API](https://developers.google.com/photos/ambient/guides/get-started) (official, but needs a script written for this project). **Immich** | Google's [update notice](https://developers.google.com/photos/support/updates) says "You can now only list, search, and retrieve albums and media items that were created by your app." since 31 Mar 2025, and Home Assistant's [Google Photos integration](https://www.home-assistant.io/integrations/google_photos/) only uploads. The shared link works today with an integration that is already written. Its costs: anyone with the link can see the album, and it "relies on Google's public web endpoints", so it can break until the integration is updated |
 | How pictures are edited | This repo's [`prepare_frame_picture.py`](../../scripts/README.md), run by a shell command. It fits the picture to the frame and saves a baseline JPEG | The integration's own processing. The BLOOMIN8 app's editing. The [eink-optimize](https://github.com/fwmone/eink-optimize) service | The script needs nothing installed: it uses Pillow, which Home Assistant already ships. The integration's processing only works on pictures it uploads itself, and it letterboxes a landscape picture on a portrait frame. eink-optimize needs Docker or systemd, which Home Assistant OS doesn't give you |
+| How the frame's picture reaches your phone | A notification from the Home Assistant app with the picture attached. The hub sends the copy it holds of the picture it works out the frame is showing | **Telegram**, with Home Assistant's [`telegram_bot`](https://www.home-assistant.io/integrations/telegram_bot/) integration. **Waking the frame** to read which picture it shows | The app is already on the phone, and the picture stays behind the hub's login. Telegram needs a bot account. The battery rules say never to wake the frame just to look, and section 13 already works the picture out |
+| How a picture gets from your phone to the hub | **The share sheet.** A shortcut uploads the picture to Home Assistant's media folder: [HTTP Shortcuts](https://http-shortcuts.rmy.ch/) on Android (community software), Apple's Shortcuts on an iPhone | **The Home Assistant app's own share target.** **The app's media browser**: works with nothing to install, but you start in Home Assistant, not at the picture. **The album**: add the picture there and have the hub fetch it early | The app's [sharing](https://companion.home-assistant.io/docs/integrations/sharing/) only carries a link or text, so a picture can't go that way. The media upload is the one built-in way to hand Home Assistant a file, and the shortcut and the media browser both use it, so both work. The album is slow: Album Slideshow reads it again every 24 hours |
+| Where a phone picture goes in the gallery | **The slot after the picture on the screen**, shown at once. It takes the place of the album picture that was next | The slot on the screen. A new file after the last one | Two pictures sent one after the other land in two slots. The file names stay `001.jpg` up to the gallery size, so "previous picture", the dashboard and the refill work as before |
 
 ## Steps
 
@@ -340,10 +359,12 @@ Each picture from the album has to become a 1200 x 1600 baseline JPEG. This repo
    shell_command:
      prepare_frame_picture: >-
        python3 /config/scripts/prepare_frame_picture.py
-       /media/frame/originals/{{ name }}.jpg /media/frame/gallery/{{ name }}.jpg
+       "{{ src | default('/media/frame/originals/' ~ name ~ '.jpg') }}" /media/frame/gallery/{{ name }}.jpg
        --saturation {{ states('input_number.frame_saturation') | float(1) }}
        --contrast {{ states('input_number.frame_contrast') | float(1) }}
        --gamma {{ states('input_number.frame_gamma') | float(1) }}
+     frame_take_phone_picture: >-
+       mv "/media/frame/from-phone/{{ file }}" "/media/frame/originals/{{ name }}.jpg"
      upload_frame_picture: >-
        curl -sS --fail -m 50 --connect-timeout 5
        -F "image=@/media/frame/gallery/{{ name }}.jpg"
@@ -372,7 +393,8 @@ Each picture from the album has to become a 1200 x 1600 baseline JPEG. This repo
 
    | Command | What it does |
    | --- | --- |
-   | `prepare_frame_picture` | Fits the picture in `/media/frame/originals/` with the name it is given to the frame, and saves it in the gallery folder under the same name. It reads the three color helpers from section 8, and leaves the color alone until they exist |
+   | `prepare_frame_picture` | Fits the picture in `/media/frame/originals/` with the name it is given to the frame, and saves it in the gallery folder under the same name. Given a `src` as well, it reads that file instead: section 15 uses this for a picture from your phone. It reads the three color helpers from section 8, and leaves the color alone until they exist |
+   | `frame_take_phone_picture` | Moves a picture out of `/media/frame/from-phone/` into `/media/frame/originals/`, under the gallery name it is given. Section 15 uses it |
    | `upload_frame_picture` | Uploads one prepared picture into the frame's `album` gallery. One file per call keeps each call inside the 60 seconds Home Assistant allows a shell command |
    | `frame_wait_awake` | Asks the frame for its device info, and keeps trying for up to 45 seconds. It is how the scripts know the frame is really awake |
    | `frame_start_slideshow` | Sends the frame the time between pictures, worked out from **Frame changes per day**. It names no picture. Section 9 uses it |
@@ -785,7 +807,7 @@ On the owner's frame the same three requests were sent by hand on 20 Dec 2026, w
 
 ### 13. A dashboard for the frame
 
-The dashboard shows the picture on the frame, buttons for wake, previous and next, a link to every picture in the gallery, when the picture next changes, the schedule and color settings, and the frame's battery and log as of the last read. Nothing on it asks the frame for anything, so opening it costs no battery. Only the buttons and a new **Frame changes per day** wake the frame.
+The dashboard shows the picture on the frame, buttons for wake, previous and next, a link to every picture in the gallery, a button that sends the picture to your phone (section 14), when the picture next changes, the schedule and color settings, and the frame's battery and log as of the last read. Nothing on it asks the frame for anything, so opening it costs no battery. Only the buttons and a new **Frame changes per day** wake the frame.
 
 The picture is the hub's own copy, from `/media/frame/gallery/`. The hub only learns which picture is showing when it reads the frame during a wake. In between, it works the picture out: the frame changes every 24 ÷ **Frame changes per day** hours, in file-name order. On the owner's frame that held on 20 Dec 2026: the hub expected `004.jpg` one change after reading `003.jpg`, and the frame was showing it.
 
@@ -918,7 +940,21 @@ The picture is the hub's own copy, from `/media/frame/gallery/`. The hub only le
                  action: navigate
                  navigation_path: /media-browser/browser/app%2Cmedia-source%3A%2F%2Fmedia_source/%2Cmedia-source%3A%2F%2Fmedia_source%2Flocal%2Fframe%2Fgallery
                grid_options:
-                 columns: full
+                 columns: 6
+                 rows: 2
+             - type: button
+               entity: script.frame_send_picture_to_phone
+               name: Send to my phone
+               icon: mdi:cellphone-arrow-down
+               icon_height: 28px
+               show_state: false
+               tap_action:
+                 action: perform-action
+                 perform_action: script.turn_on
+                 target:
+                   entity_id: script.frame_send_picture_to_phone
+               grid_options:
+                 columns: 6
                  rows: 2
          - type: grid
            cards:
@@ -1071,13 +1107,258 @@ How it behaves:
 - **While a refill runs, the hub's copy is ahead of the frame.** The refill replaces the files in `/media/frame/gallery/` for about 17 minutes before it wakes the frame, so the dashboard can show a new picture that the frame doesn't hold yet.
 - **A picture sent from the BLOOMIN8 app takes the frame off the album.** The app saves it in the frame's `default` gallery. On the owner's frame on 20 Dec 2026, "next picture" then showed the next picture in `default`, and so did a `frame_start_slideshow`, which names no picture: afterwards the frame reported `gallery: album` while showing a `default` picture. A `/show` request that names an album picture brought it back, which is why the refill ends with one. So **Refill now** puts it right. For a quicker way back that keeps the pictures, press **Wake** on the dashboard, then under **Settings > Tools > Actions** perform `rest_command.frame_show_picture` with the data `name: 001.jpg`, and then `bloomin8_eink_canvas.sleep` with the target `media_player.living_room_bloomin8_e_ink_canvas_media_player`. Not confirmed: whether the frame returns to the album by itself at its next change. To take such a picture off the frame, delete it in the app, or with the frame awake perform `bloomin8_eink_canvas.delete_image` with the same target and the data `filename` and `gallery: default`. That worked on the owner's frame for all 13 pictures in `default`.
 
+### 14. Send the frame's picture to your phone
+
+The hub holds a copy of every picture in the gallery, and section 13 already works out which one the frame is showing. So this wakes nothing: the hub sends its copy to your phone, as a notification from the Home Assistant app.
+
+1. Find your phone's notify action. Go to **Settings > Tools > Actions** and type `notify.mobile_app`. The action is named after your phone. Use it in place of `notify.mobile_app_<your phone>` below.
+2. Add the script to `scripts.yaml`:
+
+   ```yaml
+   frame_send_picture_to_phone:
+     alias: "Frame: send the picture to my phone"
+     mode: single
+     icon: mdi:cellphone-arrow-down
+     sequence:
+       - action: notify.mobile_app_<your phone>
+         data:
+           title: "On the frame"
+           message: >-
+             {% set shown = (state_attr('camera.frame_current_picture', 'file_path') or '').split('/') | last %}
+             {% set read = states('sensor.living_room_bloomin8_e_ink_canvas_current_image') %}
+             {% if not read is match('^\d{3}\.jpg$') %}The frame is not showing an album picture. This is the last album picture, {{ shown }}.
+             {% elif read == shown %}{{ shown }}, read from the frame.
+             {% else %}{{ shown }}, estimated. The hub has not read the frame since it showed {{ read }}.{% endif %}
+           data:
+             image: "{{ state_attr('camera.frame_current_picture', 'file_path') | replace('/media/', '/media/local/', 1) }}"
+             clickAction: /frame-control/frame
+   ```
+
+3. Add the automation to `automations.yaml`:
+
+   ```yaml
+   - id: frame_send_picture_by_voice
+     alias: "Frame: send the picture to my phone by voice"
+     triggers:
+       - trigger: conversation
+         command:
+           - "send me the [frame] (picture|photo)"
+           - "send the [frame] (picture|photo) to my phone"
+     actions:
+       - action: script.frame_send_picture_to_phone
+       - set_conversation_response: "Sent. Have a look at your phone."
+   ```
+
+4. Reload **Scripts** and **Automations**, then type `send me the frame picture` into Assist. If it works typed but not spoken, Speech-to-Phrase has to learn the sentence: see [Adding a command](../home-assistant-quickstart.md#adding-a-command).
+
+Now "Penguin Frog, send me the frame picture" works, and so does the **Send to my phone** button on the dashboard from section 13.
+
+How it behaves:
+
+- **The frame stays asleep.** The picture is the hub's copy in `/media/frame/gallery/`, the same one the dashboard shows.
+- **It is the prepared copy:** 1200 x 1600, cropped to the frame and with your color settings. It is what the frame shows, not the full picture from the album.
+- **The message says whether the hub read the picture from the frame or worked it out,** as the dashboard does. An estimate is wrong in the same cases as there.
+- **The phone fetches the picture from the hub when the notification arrives,** with the app's own login. Away from home, that needs a way to reach the hub, such as [remote access with Tailscale](optional-remote-access.md). The app's limit for a picture is 10 MB, and a prepared picture is well under 1 MB.
+- **Tapping the notification opens the dashboard.** `clickAction` is the dashboard's address. Change it if yours isn't `frame-control`.
+- **It goes to one phone,** the one the script names. For another phone, add a second notify action.
+
+### 15. Send a picture from your phone to the frame
+
+You open a picture on your phone, share it, and about a minute later it is on the frame. The album slideshow carries on from it.
+
+How it works: the phone uploads the picture into a folder on the hub, `/media/frame/from-phone/`. Folder Watcher sees the file, and an automation starts a script. The script wakes the frame, reads which picture it is showing, prepares the new picture under the next file name, uploads it, shows it, and puts the frame to sleep. Then your phone gets a message that says how it went.
+
+This costs one wake and one screen refresh for each picture you send.
+
+1. Check your commands. The script needs `frame_take_phone_picture` and the `src` option of `prepare_frame_picture`, both in [section 7](#7-edit-pictures-on-the-hub)'s block. If your `configuration.yaml` has an earlier version of that block, copy it again, then reload **Shell commands** under **Settings > Tools > YAML**.
+2. Create the folder `/media/frame/from-phone/` on the hub, with the File editor or Samba.
+3. Add Folder Watcher. Go to **Settings > Devices & services > Add Integration**, choose **Folder Watcher**, and enter the folder `/media/frame/from-phone`. Leave the patterns as they are. Home Assistant must be allowed to read the folder: on the owner's hub `/media` already was. If it refuses yours, see `allowlist_external_dirs` in its [docs](https://www.home-assistant.io/integrations/folder_watcher/).
+4. Add the script to `scripts.yaml`:
+
+   ```yaml
+   frame_show_phone_picture:
+     alias: "Frame: show a picture from the phone"
+     mode: queued
+     max: 10
+     fields:
+       file:
+         description: "The picture's file name in /media/frame/from-phone/"
+     sequence:
+       - wait_template: "{{ not is_state('script.frame_refill_gallery', 'on') }}"
+         timeout: "00:40:00"
+       - action: script.frame_wake
+         response_variable: wake
+       - if: "{{ not wake.awake }}"
+         then:
+           - variables:
+               result:
+                 shown: false
+                 why: "The frame didn't wake. Share the picture again in a minute."
+           - stop: "The frame did not wake"
+             response_variable: result
+       - action: bloomin8_eink_canvas.refresh_device_info
+         target:
+           entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+       - delay: "00:00:02"
+       - variables:
+           read: "{{ states('sensor.living_room_bloomin8_e_ink_canvas_current_image') }}"
+           size: "{{ states('input_number.frame_gallery_size') | int(30) }}"
+           name: "{{ '%03d' | format((read[:3] | int(0)) % size + 1) }}"
+       - action: shell_command.prepare_frame_picture
+         data:
+           name: "{{ name }}"
+           src: "/media/frame/from-phone/{{ file }}"
+         response_variable: prepared
+       - if: "{{ prepared.returncode != 0 }}"
+         then:
+           - action: bloomin8_eink_canvas.sleep
+             target:
+               entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+           - variables:
+               result:
+                 shown: false
+                 why: "I couldn't read that picture."
+           - stop: "The picture could not be prepared"
+             response_variable: result
+       - action: shell_command.upload_frame_picture
+         data:
+           name: "{{ name }}"
+         response_variable: uploaded
+       - if: "{{ uploaded.returncode != 0 }}"
+         then:
+           - action: bloomin8_eink_canvas.sleep
+             target:
+               entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+           - variables:
+               result:
+                 shown: false
+                 why: "The upload to the frame failed. Share the picture again."
+           - stop: "The upload failed"
+             response_variable: result
+       - action: rest_command.frame_show_picture
+         continue_on_error: true
+         data:
+           name: "{{ name }}.jpg"
+       - delay: "00:00:45"
+       - action: bloomin8_eink_canvas.refresh_device_info
+         target:
+           entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+       - action: bloomin8_eink_canvas.sleep
+         target:
+           entity_id: media_player.living_room_bloomin8_e_ink_canvas_media_player
+       - action: shell_command.frame_take_phone_picture
+         data:
+           file: "{{ file }}"
+           name: "{{ name }}"
+       - variables:
+           result:
+             shown: true
+             confirmed: >-
+               {{ uploaded.stdout is search('"status"\s*:\s*100\b') }}
+       - stop: "Shown"
+         response_variable: result
+   ```
+
+5. Add the automation to `automations.yaml`, with your phone's notify action from section 14:
+
+   ```yaml
+   - id: frame_picture_from_phone
+     alias: "Frame: a picture arrives from the phone"
+     mode: queued
+     max: 10
+     triggers:
+       - trigger: event
+         event_type: folder_watcher
+         event_data:
+           event_type: closed
+           folder: /media/frame/from-phone
+     variables:
+       file: "{{ trigger.event.data.file }}"
+       ok: >-
+         {{ file is match('^[\w .()~+-]+\.(jpe?g|png|webp)$', ignorecase=True) }}
+     actions:
+       - if: "{{ ok }}"
+         then:
+           - action: script.frame_show_phone_picture
+             continue_on_error: true
+             data:
+               file: "{{ file }}"
+             response_variable: result
+       - action: notify.mobile_app_<your phone>
+         data:
+           title: "Frame"
+           message: >-
+             {% if not ok %}I can't put {{ file }} on the frame. Send a JPEG, PNG or WebP with a plain file name.
+             {% elif result is not defined %}Something went wrong on the hub. Look at the last run of "Frame: show a picture from the phone".
+             {% elif not result.shown %}{{ result.why }}
+             {% elif not result.confirmed %}I sent your picture, but the frame didn't confirm it stored it. Have a look at the frame.
+             {% else %}Your picture is on the frame.{% endif %}
+   ```
+
+6. Reload **Scripts** and **Automations**.
+7. Test it from your computer, before you set up the phone. Set `HA_HUB_HOST` and `HA_ADMIN_TOKEN` from the [shell variables](#shell-variables): item 8 says how to make a token. This uploads the first test picture, the same way the phone will:
+
+   ```sh
+   set -- "${BLOOMIN8_TEST_PICTURES}"/*.jpg
+   curl -sS -H "Authorization: Bearer ${HA_ADMIN_TOKEN}" \
+     -F "media_content_id=media-source://media_source/local/frame/from-phone" \
+     -F "file=@$1" \
+     "http://${HA_HUB_HOST}/api/media_source/local_source/upload"
+   ```
+
+   The reply names the file. Within about a minute the frame shows the picture and your phone gets a message.
+8. Make a token for the phone. In Home Assistant, signed in as an admin user, open your profile, then **Security**, and under **Long-lived access tokens** select **Create token**. Copy it: it is shown once. It goes into the phone's shortcut and nowhere else.
+9. On an Android phone, install [HTTP Shortcuts](https://http-shortcuts.rmy.ch/) and create a shortcut:
+
+   | Setting | Value |
+   | --- | --- |
+   | Name | `Penguin Frog frame` |
+   | Method | `POST` |
+   | URL | The address your Home Assistant app uses, then `/api/media_source/local_source/upload` |
+   | Authentication | Bearer, with the token |
+   | Request body type | **Parameters (form-data)**, with two parameters: a text one named `media_content_id` with the value `media-source://media_source/local/frame/from-phone`, and a **Single File** one named `file` |
+
+   The app is community software and its screens change: its [documentation](https://http-shortcuts.rmy.ch/advanced) has the current labels, under "Share files into a shortcut".
+10. Open a picture in your photos app, tap **Share**, choose HTTP Shortcuts (its docs call the option "Send to..."), then the shortcut.
+
+**Without the shortcut.** In the Home Assistant app, signed in as an admin user, open **Media > My media > frame > from-phone** and use the upload button there. The picture goes into the same folder, so the hub does the same thing. Not tried on the owner's hub.
+
+**On an iPhone (not tested).** Apple's Shortcuts app can do what HTTP Shortcuts does. Make a shortcut, turn on **Show in Share Sheet** in its details, and have it accept images. Give it two actions: one that converts the image to JPEG, because iPhone photos are usually HEIC and the hub only takes JPEG, PNG and WebP, then **Get Contents of URL** with the same address, the method `POST`, a header `Authorization` with the value `Bearer` and your token, and a request body of type **Form** with the text field `media_content_id` and a file field `file` that holds the converted image. Apple's [guide](https://support.apple.com/guide/shortcuts/request-your-first-api-apd58d46713f/ios) confirms the share sheet and that this action can send a form. It doesn't describe the file field or the header, and none of this was run. Treat it as a starting point.
+
+What the messages mean:
+
+| Message | What happened |
+| --- | --- |
+| Your picture is on the frame. | It was uploaded and shown |
+| I sent your picture, but the frame didn't confirm it stored it. | The frame answered the upload with a status other than 100. What that means is an [open question](../design.md#open-questions), so look at the frame |
+| The frame didn't wake. | The Bluetooth wake failed. Nothing has changed and the picture is still in the folder. Share it again |
+| I couldn't read that picture. | The file isn't a picture the script can open. The frame was put back to sleep |
+| The upload to the frame failed. | The frame was awake but refused the picture or stopped answering. It was put back to sleep. Share it again |
+| I can't put ... on the frame. | The file's name didn't pass the check below. The frame was not woken |
+| Something went wrong on the hub. | The script stopped on an error. Look at its last run under **Settings > Automations & scenes > Scripts** |
+
+How it behaves:
+
+- **The picture takes the slot after the one on the screen.** If the frame shows `003.jpg`, your picture becomes `004.jpg` on the frame and on the hub, in both `gallery` and `originals`. The album picture that was there is gone until a refill brings it back.
+- **It is shown at once,** and the frame counts its next change from then, as after "next picture". Then the slideshow moves on to the picture after it.
+- **The next refill replaces it,** like every picture in the gallery. To keep a picture in the rotation for good, add it to the album too.
+- **One wake for each picture.** Five pictures are five wakes, one after the other. Wait for the message before you share the next one: the file stays in the folder for about a minute, and a second file with the same name would replace it.
+- **A landscape picture is cropped to portrait,** keeping the middle.
+- **It takes JPEG, PNG and WebP,** up to 20 MB, which is Home Assistant's limit for an upload.
+- **Only plain file names pass:** letters, digits, spaces and `. ( ) ~ + -`. The name comes from the phone and goes into a shell command. Home Assistant runs a shell command that has a template without a shell (read from its code), and this check keeps quotes and backslashes out of it as well. A file that doesn't pass stays in the folder: delete it in the media browser.
+- **It waits for a refill.** If a refill is running, the picture is held until it is done, for up to 40 minutes.
+- **A frame that a BLOOMIN8 app picture took off the album comes back.** The script then uses `001.jpg`, and its request names an album picture.
+- **The wake comes before the picture is prepared.** That is the other way round from the refill, and on purpose: the wake is the step most likely to fail, and the hub only knows the slot once it has read the frame. Preparing one picture takes about a second.
+- **If the upload fails,** the hub's `gallery` copy of that slot is your picture and the frame's is not. Sharing the picture again puts it right, and so does the next refill.
+
 ## Where pictures are stored
 
 | Place | What it holds |
 | --- | --- |
 | Google Photos | The album itself |
 | Album Slideshow, on the hub | The list of the album's pictures, kept on disk. Pictures are downloaded as they are shown and kept in memory, up to its **Image cache size** setting |
-| `/media/frame/originals/` | The pictures from the last refill as they came from the album, before editing, `001.jpg` up to the gallery size. Section 12's test prepares a picture again from here |
+| `/media/frame/originals/` | The pictures from the last refill as they came from the album, before editing, `001.jpg` up to the gallery size. A picture sent from your phone replaces one of them. Section 12's test prepares a picture again from here |
+| `/media/frame/from-phone/` | A picture shared from your phone, for the minute or so until the frame has it. A file the hub refused stays here |
 | `/media/frame/gallery/` | The prepared pictures from the last refill, `001.jpg` up to the gallery size |
 | The frame's `album` gallery | The same pictures. The frame plays these |
 
@@ -1094,6 +1375,8 @@ A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not
 - [ ] Changing **Frame changes per day** changes how often the picture changes
 - [ ] The dashboard shows the picture on the frame and the time of the next change
 - [ ] **Frame: test the picture settings** redraws the frame's picture with a new color setting
+- [ ] "Penguin Frog, send me the frame picture" puts the frame's picture on your phone
+- [ ] A picture shared from your phone is on the frame about a minute later, and the slideshow carries on
 - [ ] The battery sensor has a value taken off the charger
 - [ ] A backup is taken
 
@@ -1103,6 +1386,8 @@ A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not
 - Album Slideshow reads Google's public web pages, not a documented API, so its docs warn that "album refreshes fail until the integration is updated" if Google changes them. Videos in the album are skipped.
 - The hub doesn't know which picture the frame is showing. The frame chooses, and the hub only finds out when it reads the frame during a wake. [Section 13](#13-a-dashboard-for-the-frame) works it out in between.
 - The frame's API has no login. Anyone on your home network can upload to it or read its gallery.
+- The token in the phone's shortcut is an admin's. Home Assistant only lets admin users upload media, and a token can do everything its user can. Keep it in the shortcut only. If the phone is lost, delete the token under your profile's **Security** page.
+- HTTP Shortcuts is community software. Read its documentation for current settings.
 - Open question: whether the frame's own button wakes it. The product page lists only a "Sleep button".
 - The frame's `sleep_duration` setting ("deep sleep duration in seconds between scheduled wake-ups") was 3 days on the owner's frame. How it combines with a slideshow's interval isn't documented. Section 3, item 7 checks it.
 - A wake, render and display takes about 10 to 30 seconds, per the vendor's pull document. The product page gives no refresh time.
@@ -1113,7 +1398,8 @@ A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not
 - **A low-battery message.** An automation with a numeric state trigger on `sensor.living_room_bloomin8_e_ink_canvas_battery`, sending a phone message through the [Companion app](https://companion.home-assistant.io/docs/notifications/notifications-basic/).
 - **Refill by voice.** A sentence trigger that starts `script.frame_refill_gallery`, for when you've just added pictures to the album. It costs one wake.
 - **Switch albums.** One Album Slideshow entry per album, a dropdown helper that picks the camera, and a refill after each switch. Each switch costs one wake.
-- **Send the current picture to your phone.** The hub would have to read the frame's **Current Image** sensor during a wake to know which picture it is, then send its copy from `/media/frame/gallery/`.
+- **Keep phone pictures across refills.** A folder of pictures that every refill puts in the first slots, before it takes the rest from the album. A repeat over that folder in the refill script would do it. [Script syntax](https://www.home-assistant.io/docs/scripts/)
+- **Several phone pictures in one wake.** Today each picture wakes the frame by itself. One script that takes every file in `/media/frame/from-phone/` could upload them all in a single wake, as the refill does. [Folder Watcher](https://www.home-assistant.io/integrations/folder_watcher/)
 - **A generated picture**, such as a calendar or weather image, made by a script and uploaded with the frame API's `show_now=1`. You write the script.
 - **Albums outside Google.** Album Slideshow also reads Immich, iCloud shared albums, a local folder and others. See its [provider setup](https://github.com/eyalgal/album_slideshow/blob/main/docs/provider-setup.md).
 
@@ -1128,4 +1414,8 @@ A prepared picture is well under 1 MB and the frame has 32 GB, so storage is not
 - [Google Photos API updates](https://developers.google.com/photos/support/updates) · [Google Photos integration](https://www.home-assistant.io/integrations/google_photos/) (upload only) · [Ambient API](https://developers.google.com/photos/ambient/guides/get-started)
 - Home Assistant: [Marketplace](https://www.home-assistant.io/integrations/marketplace/) · [Bluetooth](https://www.home-assistant.io/connectivity/bluetooth/) · [shell command](https://www.home-assistant.io/integrations/shell_command/) · [RESTful command](https://www.home-assistant.io/integrations/rest_command/) · [scripts](https://www.home-assistant.io/integrations/script/) · [stop](https://www.home-assistant.io/building-blocks/stop/) · [sentence trigger](https://www.home-assistant.io/triggers/conversation/) · [set conversation response](https://www.home-assistant.io/actions/set_conversation_response/) · [number helper](https://www.home-assistant.io/integrations/input_number/) · [date and time helper](https://www.home-assistant.io/integrations/input_datetime/) · [camera snapshot](https://www.home-assistant.io/actions/camera.snapshot/) · [local file](https://www.home-assistant.io/integrations/local_file/) · [template](https://www.home-assistant.io/integrations/template/) · [sections view](https://www.home-assistant.io/dashboards/sections/) · [picture entity card](https://www.home-assistant.io/dashboards/picture-entity/) · [tile card](https://www.home-assistant.io/dashboards/tile/)
 - [curl manual](https://curl.se/docs/manpage.html) (`--retry`, `--retry-all-errors`, `--retry-max-time`)
+- Home Assistant app: [notifications](https://companion.home-assistant.io/docs/notifications/notifications-basic/) · [attachments](https://companion.home-assistant.io/docs/notifications/notification-attachments/) · [sharing](https://companion.home-assistant.io/docs/integrations/sharing/) (text and links only)
+- Home Assistant: [Folder Watcher](https://www.home-assistant.io/integrations/folder_watcher/) · [media source](https://www.home-assistant.io/integrations/media_source/) · the media upload, in [`local_source.py`](https://github.com/home-assistant/core/blob/dev/homeassistant/components/media_source/local_source.py) (admin only, 20 MB) · how a shell command with a template is run, in [`services.py`](https://github.com/home-assistant/core/blob/dev/homeassistant/components/shell_command/services.py) · [authentication](https://www.home-assistant.io/docs/authentication/) (long-lived access tokens)
+- [HTTP Shortcuts](https://http-shortcuts.rmy.ch/) (community): [sharing files into a shortcut](https://http-shortcuts.rmy.ch/advanced) · [source](https://github.com/Waboodoo/HTTP-Shortcuts)
+- Apple's Shortcuts User Guide: [request your first API](https://support.apple.com/guide/shortcuts/request-your-first-api-apd58d46713f/ios) · [launch a shortcut from another app](https://support.apple.com/guide/shortcuts/launch-a-shortcut-from-another-app-apd163eb9f95/ios)
 - [Frame battery](../frame-battery.md) (this repo): findings and tests
