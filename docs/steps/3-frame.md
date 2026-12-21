@@ -6,7 +6,7 @@
 
 **Needs:** the hub from step 1. Step 2 for the voice commands. The Home Assistant app on your phone for sections 14 and 15.
 
-**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. Section 13 was built on the owner's hub on 20 Dec 2026 (Home Assistant 2026.12.2): the camera, the sensor, the automation and the dashboard are read from it. The requests behind "previous picture" and section 12's test were sent to the frame by hand the same day. The refill in section 8 was run on the owner's hub and frame on 20 Dec 2026 as written, with the `originals` folder and the color settings: the frame reported `001.jpg` afterwards, and that file matched the hub's copy. The scripts **Frame: previous picture** and **Frame: test the picture settings** have not been run. The other steps have not been run on the frame or the hub as written. Sections 14 and 15 were checked on 20 Dec 2026 against the Home Assistant app's docs (notifications, attachments, sharing), the Folder Watcher docs, Home Assistant's code for the media upload and for shell commands (dev branch), the HTTP Shortcuts docs and Apple's Shortcuts User Guide. On the owner's hub (2026.12.3) that day: section 14's script and automation were created and its sentences matched in Assist's sentence test, and Folder Watcher was added and reported an uploaded file as `closed`. Not run yet: the notification on the phone, section 15's script and automation, the shortcut on a phone, and the **Send to my phone** button. The iPhone steps were not run at all. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
+**Checked:** against the vendor's device API reference (pages dated May 2026), the vendor's Home Assistant integration 1.7.0 (README and code), the vendor's cloud API help page (1.1.0), the BLOOMIN8 product page and FAQ, the Album Slideshow 1.19.1 docs and code, the curl manual (8.24.1), and the Home Assistant 2026.12 docs (Marketplace, Bluetooth, shell command, RESTful command, scripts, sentence trigger, helpers), on 19 Dec 2026. The owner's frame runs firmware 1.8.46. Section 3's test was run on the owner's frame on 19 Dec 2026: the picture changed by itself after 10 minutes, the frame joined Wi-Fi when it did, and it went on to the second picture. Sections 4 and 5 were run on the owner's hub the same day: the entity IDs are read from it, and the Bluetooth wake worked once the address was saved with colons. Section 13 was built on the owner's hub on 20 Dec 2026 (Home Assistant 2026.12.2): the camera, the sensor, the automation and the dashboard are read from it. The requests behind "previous picture" and section 12's test were sent to the frame by hand the same day. The refill in section 8 was run on the owner's hub and frame on 20 Dec 2026 as written, with the `originals` folder and the color settings: the frame reported `001.jpg` afterwards, and that file matched the hub's copy. The scripts **Frame: previous picture** and **Frame: test the picture settings** have not been run. The other steps have not been run on the frame or the hub as written. Sections 14 and 15 were checked on 20 Dec 2026 against the Home Assistant app's docs (notifications, attachments, sharing), the Folder Watcher docs, Home Assistant's code for the media upload and for shell commands (dev branch), the HTTP Shortcuts docs and Apple's Shortcuts User Guide. On the owner's hub (2026.12.3) and frame that day: section 14's script and automation were created, the script was run, and its sentences matched in Assist's sentence test. Section 15 was run as written, with a picture uploaded from a computer by the command in its item 7: the frame woke, the picture took slot `002` after `001.jpg`, and the frame reported `002.jpg` in the `album` gallery afterwards. A file that could not be read and a `.gif` were both refused as that section says. Not run: the shortcut on a phone, the upload from the Home Assistant app's media browser, and the iPhone steps. The script in [`scripts/`](../../scripts/README.md) was run on a computer only.
 
 ## Battery rules
 
@@ -1253,8 +1253,6 @@ This costs one wake and one screen refresh for each picture you send.
        - variables:
            result:
              shown: true
-             confirmed: >-
-               {{ uploaded.stdout is search('"status"\s*:\s*100\b') }}
        - stop: "Shown"
          response_variable: result
    ```
@@ -1291,7 +1289,6 @@ This costs one wake and one screen refresh for each picture you send.
              {% if not ok %}I can't put {{ file }} on the frame. Send a JPEG, PNG or WebP with a plain file name.
              {% elif result is not defined %}Something went wrong on the hub. Look at the last run of "Frame: show a picture from the phone".
              {% elif not result.shown %}{{ result.why }}
-             {% elif not result.confirmed %}I sent your picture, but the frame didn't confirm it stored it. Have a look at the frame.
              {% else %}Your picture is on the frame.{% endif %}
    ```
 
@@ -1310,15 +1307,14 @@ This costs one wake and one screen refresh for each picture you send.
 8. Make a token for the phone. In Home Assistant, signed in as an admin user, open your profile, then **Security**, and under **Long-lived access tokens** select **Create token**. Copy it: it is shown once. It goes into the phone's shortcut and nowhere else.
 9. On an Android phone, install [HTTP Shortcuts](https://http-shortcuts.rmy.ch/) and create a shortcut:
 
-   | Setting | Value |
+   | Where in the app | What to set |
    | --- | --- |
-   | Name | `Penguin Frog frame` |
-   | Method | `POST` |
-   | URL | The address your Home Assistant app uses, then `/api/media_source/local_source/upload` |
-   | Authentication | Bearer, with the token |
-   | Request body type | **Parameters (form-data)**, with two parameters: a text one named `media_content_id` with the value `media-source://media_source/local/frame/from-phone`, and a **Single File** one named `file` |
+   | The **+** button | **Regular HTTP Shortcut**, then **Create from scratch**. Name it `Penguin Frog frame` |
+   | **Basic Request Settings** | The method `POST`, and the URL: the address your Home Assistant app uses, then `/api/media_source/local_source/upload` |
+   | Authentication | Bearer authentication, with the token. The app's README lists it as a feature. Its documentation doesn't describe that screen |
+   | **Request Body / Parameters** | **Request Body Type**: **Parameters (form-data)**. Add a text parameter named `media_content_id` with the value `media-source://media_source/local/frame/from-phone`, and a **Single File** parameter named `file` |
 
-   The app is community software and its screens change: its [documentation](https://http-shortcuts.rmy.ch/advanced) has the current labels, under "Share files into a shortcut".
+   The app is community software and its screens change: its [documentation](https://http-shortcuts.rmy.ch/advanced) has the current labels, under "Share files into a shortcut". Its [FAQ](https://http-shortcuts.rmy.ch/faq) says that on Android 17, an app that reaches devices on your home network needs a permission, granted from the app's **Troubleshooting** screen.
 10. Open a picture in your photos app, tap **Share**, choose HTTP Shortcuts (its docs call the option "Send to..."), then the shortcut.
 
 **Without the shortcut.** In the Home Assistant app, signed in as an admin user, open **Media > My media > frame > from-phone** and use the upload button there. The picture goes into the same folder, so the hub does the same thing. Not tried on the owner's hub.
@@ -1330,7 +1326,6 @@ What the messages mean:
 | Message | What happened |
 | --- | --- |
 | Your picture is on the frame. | It was uploaded and shown |
-| I sent your picture, but the frame didn't confirm it stored it. | The frame answered the upload with a status other than 100. What that means is an [open question](../design.md#open-questions), so look at the frame |
 | The frame didn't wake. | The Bluetooth wake failed. Nothing has changed and the picture is still in the folder. Share it again |
 | I couldn't read that picture. | The file isn't a picture the script can open. The frame was put back to sleep |
 | The upload to the frame failed. | The frame was awake but refused the picture or stopped answering. It was put back to sleep. Share it again |
@@ -1350,6 +1345,8 @@ How it behaves:
 - **A frame that a BLOOMIN8 app picture took off the album comes back.** The script then uses `001.jpg`, and its request names an album picture.
 - **The wake comes before the picture is prepared.** That is the other way round from the refill, and on purpose: the wake is the step most likely to fail, and the hub only knows the slot once it has read the frame. Preparing one picture takes about a second.
 - **If the upload fails,** the hub's `gallery` copy of that slot is your picture and the frame's is not. Sharing the picture again puts it right, and so does the next refill.
+
+On the owner's hub and frame on 20 Dec 2026, with a picture uploaded from a computer by the command in item 7: the frame woke 7 seconds after the upload and reported `001.jpg`, the picture was prepared as `002.jpg` and uploaded in about a second, and the frame was told to sleep 57 seconds after the upload. Read just before that, it reported `002.jpg`, the `album` gallery, and a next change 12 hours later. The file's name had spaces in it. The upload answered `"status": 0`, as the refill's uploads do. A text file named `broken.jpg` cost a wake of about 11 seconds: the frame was told to sleep as soon as the picture could not be read. A `.gif` never woke it. Each upload started the automation once.
 
 ## Where pictures are stored
 
